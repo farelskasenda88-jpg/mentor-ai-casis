@@ -23,7 +23,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+      <body className="min-h-dvh font-sans antialiased">
+        {process.env.UJI_COBA === "1" && (
+          <div className="bg-danger-600 px-4 py-1.5 text-center text-xs font-bold text-white">
+            MODE UJI COBA · jangan memasukkan data siswa sungguhan
+          </div>
+        )}
+        {children}
+      </body>
     </html>
   );
 }
