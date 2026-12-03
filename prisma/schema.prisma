@@ -1,0 +1,136 @@
+// Skema database Mentor AI.
+// Langkah 1 (Kepala): akun, sesi login, persetujuan wali, dan Program.
+// Paket, jadwal, modul, kuis menyusul di langkah 2 (Otak) dan 4 (Tangan).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SISWA
+  WALI
+  PELATIH
+  ADMIN
+}
+
+enum AccountStatus {
+  AKTIF
+  MENUNGGU_PERSETUJUAN_WALI
+  NONAKTIF
+}
+
+enum ConsentStatus {
+  MENUNGGU
+  DISETUJUI
+  DITOLAK
+  DITARIK
+}
+
+enum ConsentMethod {
+  TAUTAN_WALI // wali membuka tautan dan menyetujui sendiri
+  MANUAL_ADMIN // admin mencatat persetujuan tertulis/tatap muka
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  phone        String        @unique // disimpan dalam format 62xxxxxxxxxx
+  email        String?       @unique
+  passwordHash String
+  role         Role
+  status       AccountStatus @default(AKTIF)
+  birthDate    DateTime?     @db.Date // wajib untuk siswa
+
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions    Session[]
+  enrollments Enrollment[]
+  // siswa -> wali (bisa lebih dari satu wali)
+  guardians   GuardianLink[] @relation("StudentLinks")
+  // wali -> anak
+  children    GuardianLink[] @relation("GuardianLinks")
+
+  @@index([role, status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique // hanya hash SHA-256 yang disimpan, bukan token asli
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model GuardianLink {
+  id            String  @id @default(cuid())
+  studentId     String
+  student       User    @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
+  guardianId    String? // terisi setelah wali membuat akun / menyetujui
+  guardian      User?   @relation("GuardianLinks", fields: [guardianId], references: [id], onDelete: SetNull)
+  guardianName  String
+  guardianPhone String // format 62xxxxxxxxxx
+  relationship  String? // ayah, ibu, wali, dll.
+
+  status          ConsentStatus  @default(MENUNGGU)
+  method          ConsentMethod?
+  inviteTokenHash String?        @unique
+  inviteExpiresAt DateTime?
+
+  // isi persetujuan
+  consentProgram Boolean   @default(false)
+  consentData    Boolean   @default(false)
+  consentPhoto   Boolean   @default(false)
+  policyVersion  String?
+  decidedAt      DateTime?
+  revokedAt      DateTime?
+  recordedById   String? // admin yang mencatat persetujuan manual
+  note           String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([studentId])
+  @@index([guardianId])
+}
+
+model Program {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id        String    @id @default(cuid())
+  studentId String
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  programId String
+  program   Program   @relation(fields: [programId], references: [id])
+  // Tanggal mulai menentukan kapan jadwal/materi terbuka (diisi admin; dipakai di langkah 2)
+  startDate DateTime? @db.Date
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([studentId])
+  @@index([programId])
+}

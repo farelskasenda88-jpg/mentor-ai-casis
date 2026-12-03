@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
+// Cache Components sengaja dimatikan: hampir semua halaman Mentor AI
+// bergantung pada sesi login, jadi dirender per permintaan (lebih sederhana dan aman).
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {

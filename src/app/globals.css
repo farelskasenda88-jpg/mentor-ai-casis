@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Warna Mentor AI, diambil dari logo (navy, emas, merah, biru). */
+@theme {
+  --color-navy-950: #071226;
+  --color-navy-900: #0b1a33;
+  --color-navy-800: #12264a;
+  --color-navy-700: #1d355f;
+  --color-navy-600: #2a3d61;
+  --color-gold-400: #f2c94c;
+  --color-gold-300: #ffe08a;
+  --color-brand-600: #1b4fa0;
+  --color-brand-50: #eaf1fc;
+  --color-danger-600: #b0102a;
+  --color-danger-50: #fdecee;
+  --color-ok-700: #17693a;
+  --color-ok-50: #e3f5ea;
+  --color-warn-800: #5c4300;
+  --color-warn-50: #fff8e1;
+  --color-ink: #0b1a33;
+  --color-muted: #5a6680;
+  --color-line: #e2e7f0;
+  --color-surface: #f4f6fa;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
 }

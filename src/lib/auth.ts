@@ -1,0 +1,50 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import type { Role } from "@/generated/prisma/enums";
+import { readSession } from "./session";
+
+export type CurrentUser = {
+  id: string;
+  name: string;
+  role: Role;
+  status: "AKTIF" | "MENUNGGU_PERSETUJUAN_WALI" | "NONAKTIF";
+};
+
+/** Pengguna yang sedang login (dibaca sekali per permintaan). */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const session = await readSession();
+  if (!session) return null;
+  const { id, name, role, status } = session.user;
+  if (status === "NONAKTIF") return null;
+  return { id, name, role, status };
+});
+
+/** Halaman awal untuk tiap peran. */
+export function homePathFor(user: Pick<CurrentUser, "role" | "status">): string {
+  if (user.role === "SISWA" && user.status === "MENUNGGU_PERSETUJUAN_WALI") {
+    return "/daftar/menunggu";
+  }
+  switch (user.role) {
+    case "SISWA":
+      return "/siswa";
+    case "WALI":
+      return "/wali";
+    case "PELATIH":
+      return "/pelatih";
+    case "ADMIN":
+      return "/admin";
+  }
+}
+
+/**
+ * Wajib login dengan salah satu peran yang diizinkan, dan akun harus aktif.
+ * Dipakai di setiap layout/halaman terlindungi DAN di setiap Server Action.
+ */
+export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/masuk");
+  if (!roles.includes(user.role)) redirect(homePathFor(user));
+  if (user.status !== "AKTIF") redirect(homePathFor(user));
+  return user;
+}
