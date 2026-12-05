@@ -1,0 +1,166 @@
+bulan,bidang,jenis,modul,materi,sub_materi,pertemuan,capaian,penekanan_a,penekanan_b
+1,Psikotes,Materi,Kelas C,Kenal Diri & peta tes psikologi,"Alasan jadi polisi/prajurit, kelebihan–kekurangan diri, alur tes, ambang batas MS ≥61, Keswa & wawancara",1,Profil diri + jadwal belajar berangka,,
+1,Psikotes,Materi,Kelas C,Pengenalan numerik 1,"Hitung dasar tanpa kalkulator, satuan (lusin, kodi, windu, lustrum)",1,Mengenal semua bentuk numerik,,
+1,Psikotes,Materi,Kelas C,Pengenalan numerik 2,"Deret angka-huruf, pola angka dalam gambar",1,Mengenal bentuk deret,,
+1,Psikotes,Materi,Kelas C,Pengenalan numerik 3,"Soal cerita: perbandingan, jarak-kecepatan-waktu, aritmetika sosial",1,Mengenal bentuk soal cerita,,
+1,Psikotes,Materi,Kelas C,Pengenalan verbal 1,"Sinonim, antonim, pilih dua kata, analogi, hiponim",1,Mengenal bentuk verbal,,
+1,Psikotes,Materi,Kelas C,Pengenalan verbal 2,"Silogisme dasar, penalaran analitis, sebab–akibat, wacana",1,Mengenal bentuk penalaran,,
+1,Psikotes,Materi,Kelas C,Pengenalan figural,"Pola gambar, beda gambar, pencerminan, kubus, Venn, menyusun potongan",1,Mengenal bentuk figural,,
+1,Psikotes,Materi,Kelas C,Pengenalan peta & denah,"8 arah mata angin, kiri–kanan bangunan, rute terpendek",1,Mengenal bentuk peta,,
+1,Psikotes,Materi,Kelas C,Kecermatan 1,"Tiga aspek (kecepatan, ketelitian, ketahanan); huruf & angka hilang",1,Paham cara dinilai,,
+1,Psikotes,Materi,Kelas C,Kecermatan 2,"Simbol hilang, 10 kolom penuh",1,Data awal per kolom tercatat,,
+1,Psikotes,Materi,Kelas C,Kepribadian,"TKP situasional & 8 aspek, skala pernyataan, EPPS",1,Bisa memberi skor 4 pilihan,,
+1,Psikotes,Tryout,Kelas C,Try out penempatan psikotes,CAT lengkap: kecerdasan → kepribadian → kecermatan,1,Dasar penempatan Kelas A/B,,
+1,Akademik,Materi,Kelas C,Orientasi & tes diagnostik,Tes awal semua mata uji akademik,1,Peta kemampuan awal,,
+1,Akademik,Materi,Kelas C,Matematika dasar,"Bilangan, aljabar, persamaan linear, geometri dasar",6,≥60% benar di akhir bulan,,
+1,Akademik,Materi,Kelas C,Bahasa Indonesia,"Ejaan, kalimat efektif, wacana",4,≥60% benar,,
+1,Akademik,Materi,Kelas C,Bahasa Inggris,"Vocabulary, tenses dasar, reading singkat",4,≥55% benar,,
+1,Akademik,Materi,Kelas C,Wawasan kebangsaan,Pancasila & UUD 1945,4,≥60% benar,,
+1,Akademik,Materi,Kelas C,Pengetahuan kepolisian,Kepolisian RI & UU 2/2002 dasar,2,≥60% benar,,
+1,Akademik,Materi,Kelas C,Pengetahuan umum,Pengetahuan umum & isu aktual,2,≥60% benar,,
+1,Akademik,Tryout,Kelas C,Try out penempatan akademik,CAT akademik lengkap,1,Dasar penempatan Kelas A/B,,
+1,Jasmani,Tryout,Kelas C,Tes kesamaptaan awal,"Lari 12 menit, pull up, push up, sit up, shuttle run",1,Nilai awal tiap item,,
+1,Jasmani,Materi,Kelas C,Teknik dasar lari,"Pola napas, ritme, tempo",2,Teknik benar,,
+1,Jasmani,Materi,Kelas C,Teknik dasar kekuatan & kelincahan,"Pull up, push up, sit up, shuttle run, plank",3,Gerakan sesuai standar penilaian,,
+1,Jasmani,Materi,Kelas C,"Gizi, cedera & pemulihan","Pola makan, pencegahan cedera, istirahat",1,Rencana gizi pribadi,,
+1,Jasmani,Materi,Kelas C,Renang dasar,"Pengenalan air, pernapasan, gaya dada",3,Mampu mengapung & meluncur,,
+1,Jasmani,Materi,Kelas C,Postur & PBB,"Sikap tubuh, baris-berbaris dasar",1,Sikap sempurna benar,,
+1,Jasmani,Tryout,Kelas C,Tes kesamaptaan akhir bulan,Simulasi lengkap,1,Dasar penempatan Kelas A/B,,
+2,Akademik,Materi,Modul 1,"Numerik dasar: FPB, KPK & himpunan","Faktorisasi prima, FPB, KPK, diagram Venn, soal cerita",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+2,Akademik,Materi,Modul 1,Numerik dasar: Aljabar,"Bentuk aljabar, operasi, faktorisasi",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+2,Akademik,Materi,Modul 1,Wawasan kebangsaan: Pancasila,"Sejarah, kedudukan, nilai, Pancasila dalam tugas Polri",4,,Studi kasus & analisis,Peta konsep & hafalan inti
+2,Akademik,Materi,Modul 1,Wawasan kebangsaan: UUD 1945,"Pembukaan, batang tubuh, amandemen, hak & kewajiban",4,,Studi kasus & analisis,Peta konsep & hafalan inti
+2,Akademik,Materi,Modul 1,Bahasa Indonesia: Ejaan dan tata bahasa,"EYD V, tanda baca, serapan, imbuhan, diksi",4,,Soal setara CAT,Aturan dasar & contoh
+2,Akademik,Materi,Modul 1,Bahasa Inggris: Vocabulary dan parts of speech,"Prefix-suffix, noun, verb, adjective, adverb",4,,Teks panjang & error recognition,Kosakata & pola kalimat dasar
+2,Akademik,Tryout,Modul 1,Try out bulanan akademik,"CAT akademik lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang
+2,Akademik,Pembahasan,Modul 1,Pembahasan try out akademik,Senin minggu berikutnya,1,,Soal tersulit,Semua soal yang salah
+2,Psikotes,Materi,Modul 1,Numerik: Hitung dasar & satuan,"Operasi campuran, akar & pangkat, satuan kuantitas/waktu/luas, skala",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+2,Psikotes,Materi,Modul 1,Numerik: Pola bilangan & huruf,"Deret angka, huruf, campuran, deret ganda; sandi huruf",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+2,Psikotes,Materi,Modul 1,Numerik: Soal cerita perbandingan,"Senilai, berbalik nilai, selisih/jumlah 2–3 orang",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+2,Psikotes,Materi,Modul 1,Verbal: Makna kata,"Sinonim, antonim, pilih dua kata dari lima",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+2,Psikotes,Materi,Modul 1,Verbal: Hubungan & kelompok kata,"Analogi (1–2 kosong), hiponim",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+2,Psikotes,Materi,Modul 1,Figural: Pola & hubungan gambar,"Matriks 3×3, serial, analogi gambar, beda gambar",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+2,Psikotes,Materi,Modul 1,Figural: Peta dasar,"Arah mata angin, bangunan kiri/kanan, letak relatif",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+2,Psikotes,Materi,Modul 1,Kecermatan: Huruf & angka hilang,Time attack 10 kolom,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+2,Psikotes,Materi,Modul 1,Kecermatan: Ketahanan kerja,10 kolom penuh dalam kondisi lelah,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+2,Psikotes,Materi,Modul 1,Kepribadian: Aspek 1–4,"Stabilitas emosi, prososial, penyesuaian diri, kepercayaan diri",1,,Konsistensi & simulasi,Bahas alasan tiap pilihan
+2,Psikotes,Tryout,Modul 1,Try out bulanan psikotes,"CAT lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang 61
+2,Psikotes,Pembahasan,Modul 1,Pembahasan try out psikotes,Senin minggu berikutnya; analisis titik lemah per siswa,1,,Bahas soal tersulit,Bahas semua soal yang salah
+2,Jasmani,Materi,Modul 1,Lari 12 menit,"Interval, tempo, jarak bertahap",4,,Nilai ≥80,"Lulus ambang, naik bertahap"
+2,Jasmani,Materi,Modul 1,Pull up / chinning,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+2,Jasmani,Materi,Modul 1,Push up,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+2,Jasmani,Materi,Modul 1,Sit up & plank,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+2,Jasmani,Materi,Modul 1,Shuttle run & kelincahan,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+2,Jasmani,Materi,Modul 1,Renang,"Gaya dada/bebas, jarak & waktu seleksi",3,,Nilai ≥80,"Lulus ambang, naik bertahap"
+2,Jasmani,Tryout,Modul 1,PKJ bulanan,Tes kesamaptaan lengkap,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Akademik,Materi,Modul 2,Numerik dasar: Persamaan & pertidaksamaan linear,"Bentuk umum, himpunan penyelesaian, soal cerita",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+3,Akademik,Materi,Modul 2,Numerik dasar: SPLDV,"Substitusi, eliminasi, soal cerita",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+3,Akademik,Materi,Modul 2,Wawasan kebangsaan: Bhinneka Tunggal Ika & NKRI,"Keberagaman, toleransi, bentuk & wilayah negara",3,,Studi kasus & analisis,Peta konsep & hafalan inti
+3,Akademik,Materi,Modul 2,Wawasan kebangsaan: Sejarah Indonesia & sejarah Polri,"Pergerakan, proklamasi, orde lama–reformasi, sejarah Polri",3,,Studi kasus & analisis,Peta konsep & hafalan inti
+3,Akademik,Materi,Modul 2,"Wawasan kebangsaan: Bela negara, IPTEK & literasi digital","Nilai bela negara, keamanan siber, hoaks, data pribadi",2,,Studi kasus & analisis,Peta konsep & hafalan inti
+3,Akademik,Materi,Modul 2,Bahasa Indonesia: Sintaksis & kalimat efektif,"S-P-O-Pel-K, frasa, klausa, kalimat efektif",4,,Soal setara CAT,Aturan dasar & contoh
+3,Akademik,Materi,Modul 2,Bahasa Inggris: Grammar dan tenses,"Simple, continuous, perfect",4,,Teks panjang & error recognition,Kosakata & pola kalimat dasar
+3,Akademik,Tryout,Modul 2,Try out bulanan akademik,"CAT akademik lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang
+3,Akademik,Pembahasan,Modul 2,Pembahasan try out akademik,Senin minggu berikutnya,1,,Soal tersulit,Semua soal yang salah
+3,Psikotes,Materi,Modul 2,Numerik: Aritmetika sosial,"Diskon bertingkat, pajak, kembalian, bunga, untung–rugi, susut, iuran, parkir",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+3,Psikotes,Materi,Modul 2,"Numerik: Data, rata-rata & peluang","Tabel & grafik, rata-rata gabungan, target rata-rata, peluang sederhana",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+3,Psikotes,Materi,Modul 2,"Numerik: Jarak, kecepatan, waktu","Tiba pukul, waktu tempuh, menyusul",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+3,Psikotes,Materi,Modul 2,Verbal: Silogisme,"Semua/sebagian/tidak ada, ""tidak ada … tanpa …"", modus ponens & tollens, rantai 3 premis",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+3,Psikotes,Materi,Modul 2,Verbal: Penalaran analitis,"Urutan, posisi bertukar tempat, peringkat, aturan",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+3,Psikotes,Materi,Modul 2,"Figural: Pencerminan, rotasi & kubus","Bayangan cermin, putaran, jaring-jaring kubus",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+3,Psikotes,Materi,Modul 2,Figural: Peta rute terpendek,"Jumlah bangunan dilewati, kunjungan berurutan",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+3,Psikotes,Materi,Modul 2,Kecermatan: Simbol hilang,"Simbol mirip, pemindaian cepat",1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+3,Psikotes,Materi,Modul 2,Kecermatan: Seri & gabungan,"Huruf/angka seri, kolom gabungan angka-huruf",1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+3,Psikotes,Materi,Modul 2,Kepribadian: Aspek 5–8,"Motivasi berprestasi, pengambilan keputusan, loyalitas, kerja sama",1,,Konsistensi & simulasi,Bahas alasan tiap pilihan
+3,Psikotes,Tryout,Modul 2,Try out bulanan psikotes,"CAT lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang 61
+3,Psikotes,Pembahasan,Modul 2,Pembahasan try out psikotes,Senin minggu berikutnya; analisis titik lemah per siswa,1,,Bahas soal tersulit,Bahas semua soal yang salah
+3,Jasmani,Materi,Modul 2,Lari 12 menit,"Interval, tempo, jarak bertahap",4,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Jasmani,Materi,Modul 2,Pull up / chinning,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Jasmani,Materi,Modul 2,Push up,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Jasmani,Materi,Modul 2,Sit up & plank,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Jasmani,Materi,Modul 2,Shuttle run & kelincahan,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Jasmani,Materi,Modul 2,Renang,"Gaya dada/bebas, jarak & waktu seleksi",3,,Nilai ≥80,"Lulus ambang, naik bertahap"
+3,Jasmani,Tryout,Modul 2,PKJ bulanan,Tes kesamaptaan lengkap,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Akademik,Materi,Modul 3,Numerik dasar: Relasi & fungsi linear,"Nilai fungsi, gradien, persamaan garis",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+4,Akademik,Materi,Modul 3,Numerik dasar: Persamaan kuadrat,"Akar, diskriminan, jumlah & hasil kali akar",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+4,Akademik,Materi,Modul 3,Wawasan kebangsaan: Sistem ketatanegaraan,"Trias politica, lembaga negara, pemilu, partai",3,,Studi kasus & analisis,Peta konsep & hafalan inti
+4,Akademik,Materi,Modul 3,Wawasan kebangsaan: Wawasan Nusantara & ketahanan nasional,"Asas, Asta Gatra, ancaman",3,,Studi kasus & analisis,Peta konsep & hafalan inti
+4,Akademik,Materi,Modul 3,"Wawasan kebangsaan: Otonomi daerah, geografi & ekonomi","Kewenangan daerah, wilayah, APBN, inflasi, BI, OJK",2,,Studi kasus & analisis,Peta konsep & hafalan inti
+4,Akademik,Materi,Modul 3,Bahasa Indonesia: Pemahaman wacana,"Ide pokok, simpulan, fakta-opini, paragraf rumpang",4,,Soal setara CAT,Aturan dasar & contoh
+4,Akademik,Materi,Modul 3,"Bahasa Inggris: SVA, pronouns, articles, prepositions, modal","Kesesuaian subjek-verb, kata ganti, preposisi, modal",4,,Teks panjang & error recognition,Kosakata & pola kalimat dasar
+4,Akademik,Tryout,Modul 3,Try out bulanan akademik,"CAT akademik lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang
+4,Akademik,Pembahasan,Modul 3,Pembahasan try out akademik,Senin minggu berikutnya,1,,Soal tersulit,Semua soal yang salah
+4,Psikotes,Materi,Modul 3,"Numerik: Soal ""kapan sama"" & laju lanjut","Tabungan/penduduk/isi bak, kejar-kejaran",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+4,Psikotes,Materi,Modul 3,Numerik: Bangun & hitung bentuk,"Luas sisa, susunan kursi, posisi baris, hitung balok & segitiga",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+4,Psikotes,Materi,Modul 3,Numerik: Pola angka dalam gambar,"Operasi mendatar, menurun, silang",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+4,Psikotes,Materi,Modul 3,Verbal: Sebab–akibat & wacana,"Hubungan 2–3 pernyataan, ide pokok, judul, tersirat, ""kecuali""",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+4,Psikotes,Materi,Modul 3,Verbal: Pengetahuan umum,"Sains dasar, geografi, budaya, tokoh, menjodohkan",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+4,Psikotes,Materi,Modul 3,Figural: Venn & menyusun potongan,"Diagram kategori, urutan potongan siluet",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+4,Psikotes,Materi,Modul 3,Figural: Peta dengan hambatan,"Jalan ditutup, bundaran, gerbang, jumlah belokan",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+4,Psikotes,Materi,Modul 3,Kecermatan: Campuran time attack,"Huruf, angka, simbol dalam satu sesi",1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+4,Psikotes,Materi,Modul 3,Kecermatan: Ketahanan kerja 2,Setelah sesi kecerdasan; grafik per kolom,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+4,Psikotes,Materi,Modul 3,"Kepribadian: Skala pernyataan, EPPS & Keswa","Ya/Tidak, SS–STS, SL–TP, pasangan A–B, konsistensi",1,,Konsistensi & simulasi,Bahas alasan tiap pilihan
+4,Psikotes,Tryout,Modul 3,Try out bulanan psikotes,"CAT lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang 61
+4,Psikotes,Pembahasan,Modul 3,Pembahasan try out psikotes,Senin minggu berikutnya; analisis titik lemah per siswa,1,,Bahas soal tersulit,Bahas semua soal yang salah
+4,Jasmani,Materi,Modul 3,Lari 12 menit,"Interval, tempo, jarak bertahap",4,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Jasmani,Materi,Modul 3,Pull up / chinning,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Jasmani,Materi,Modul 3,Push up,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Jasmani,Materi,Modul 3,Sit up & plank,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Jasmani,Materi,Modul 3,Shuttle run & kelincahan,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Jasmani,Materi,Modul 3,Renang,"Gaya dada/bebas, jarak & waktu seleksi",3,,Nilai ≥80,"Lulus ambang, naik bertahap"
+4,Jasmani,Tryout,Modul 3,PKJ bulanan,Tes kesamaptaan lengkap,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Akademik,Materi,Modul 4,Numerik dasar: Eksponen & bentuk akar,"Sifat, menyederhanakan, merasionalkan",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+5,Akademik,Materi,Modul 4,Numerik dasar: Barisan & deret,"Aritmetika, geometri, deret tak hingga",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+5,Akademik,Materi,Modul 4,Pengetahuan kepolisian: Kepolisian Negara RI,"Tugas, fungsi, wewenang, struktur, kepangkatan, Tribrata, Catur Prasetya, Presisi",4,,Soal pasal & penerapan,Hafalan inti tugas & wewenang
+5,Akademik,Materi,Modul 4,Pengetahuan kepolisian: UU No. 2 Tahun 2002 & kode etik,"Fungsi, wewenang, penyidikan, disiplin, kode etik",4,,Soal pasal & penerapan,Hafalan inti tugas & wewenang
+5,Akademik,Materi,Modul 4,"Bahasa Indonesia: Semantik, majas & peribahasa","Denotasi-konotasi, idiom, majas, peribahasa",4,,Soal setara CAT,Aturan dasar & contoh
+5,Akademik,Materi,Modul 4,"Bahasa Inggris: Passive, conditional & error recognition","Kalimat pasif, conditional 0–3, mendeteksi kesalahan",4,,Teks panjang & error recognition,Kosakata & pola kalimat dasar
+5,Akademik,Tryout,Modul 4,Try out bulanan akademik,"CAT akademik lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang
+5,Akademik,Pembahasan,Modul 4,Pembahasan try out akademik,Senin minggu berikutnya,1,,Soal tersulit,Semua soal yang salah
+5,Psikotes,Materi,Modul 4,Numerik: Campuran setara CAT 1,Semua bentuk numerik berbatas waktu,1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+5,Psikotes,Materi,Modul 4,Numerik: Campuran setara CAT 2,Soal cerita berlapis (diskon + pajak + kembalian),1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+5,Psikotes,Materi,Modul 4,Numerik: Penalaran mekanik & analisis data,"Kejadian fisik dalam gambar, grafik",1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+5,Psikotes,Materi,Modul 4,Verbal: Campuran setara CAT,Semua bentuk verbal berbatas waktu,1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+5,Psikotes,Materi,Modul 4,Verbal: Logika lanjut,"Silogisme jebakan, penalaran analitis bertingkat",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+5,Psikotes,Materi,Modul 4,Figural: Campuran figural,Semua bentuk figural berbatas waktu,1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+5,Psikotes,Materi,Modul 4,Figural: Peta kompleks,"Rute multi-tujuan, tebak profesi dari tujuan",1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+5,Psikotes,Materi,Modul 4,Kecermatan: Simulasi penuh,Durasi & jumlah kolom sesuai tes,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+5,Psikotes,Materi,Modul 4,Kecermatan: Ketahanan kondisi lelah,Setelah jasmani / sesi panjang,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+5,Psikotes,Materi,Modul 4,Kepribadian: TKP campuran,Konsistensi jawaban 8 aspek,1,,Konsistensi & simulasi,Bahas alasan tiap pilihan
+5,Psikotes,Tryout,Modul 4,Try out bulanan psikotes,"CAT lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang 61
+5,Psikotes,Pembahasan,Modul 4,Pembahasan try out psikotes,Senin minggu berikutnya; analisis titik lemah per siswa,1,,Bahas soal tersulit,Bahas semua soal yang salah
+5,Jasmani,Materi,Modul 4,Lari 12 menit,"Interval, tempo, jarak bertahap",4,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Jasmani,Materi,Modul 4,Pull up / chinning,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Jasmani,Materi,Modul 4,Push up,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Jasmani,Materi,Modul 4,Sit up & plank,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Jasmani,Materi,Modul 4,Shuttle run & kelincahan,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Jasmani,Materi,Modul 4,Renang,"Gaya dada/bebas, jarak & waktu seleksi",3,,Nilai ≥80,"Lulus ambang, naik bertahap"
+5,Jasmani,Tryout,Modul 4,PKJ bulanan,Tes kesamaptaan lengkap,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Akademik,Materi,Modul 5,Numerik dasar: Geometri bidang & ruang,"Sudut, kesebangunan, luas, volume",3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+6,Akademik,Materi,Modul 5,Numerik dasar: Latihan campuran,Semua bentuk berbatas waktu,3,,Soal HOTS & berbatas waktu,"Ulang konsep SMP, langkah terbimbing"
+6,Akademik,Materi,Modul 5,"Wawasan kebangsaan: HAM, demokrasi & hukum","Instrumen HAM, hierarki peraturan, pidana, perdata",3,,Studi kasus & analisis,Peta konsep & hafalan inti
+6,Akademik,Materi,Modul 5,Wawasan kebangsaan: Integritas & antikorupsi,"Gratifikasi, benturan kepentingan, etika profesi",1,,Studi kasus & analisis,Peta konsep & hafalan inti
+6,Akademik,Materi,Modul 5,Wawasan kebangsaan: Hubungan internasional & isu aktual (HOTS),"Politik bebas aktif, ASEAN, PBB, radikalisme, terorisme, studi kasus",4,,Studi kasus & analisis,Peta konsep & hafalan inti
+6,Akademik,Materi,Modul 5,Bahasa Indonesia: Campuran setara CAT,Semua bentuk berbatas waktu,4,,Soal setara CAT,Aturan dasar & contoh
+6,Akademik,Materi,Modul 5,Bahasa Inggris: Reading comprehension,"Main idea, inference, functional text",4,,Teks panjang & error recognition,Kosakata & pola kalimat dasar
+6,Akademik,Tryout,Modul 5,Try out bulanan akademik,"CAT akademik lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang
+6,Akademik,Pembahasan,Modul 5,Pembahasan try out akademik,Senin minggu berikutnya,1,,Soal tersulit,Semua soal yang salah
+6,Psikotes,Materi,Modul 5,Numerik: Titik lemah numerik 1,Bentuk dengan skor terendah di try out,1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+6,Psikotes,Materi,Modul 5,Numerik: Titik lemah numerik 2,Latihan kecepatan per bentuk,1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+6,Psikotes,Materi,Modul 5,Numerik: Titik lemah numerik 3,Strategi lewati soal & kelola waktu,1,,"Soal setara/lebih sulit dari CAT, batas waktu ketat","Ulang konsep, soal bertingkat dari mudah, tanpa batas waktu dulu"
+6,Psikotes,Materi,Modul 5,Verbal: Titik lemah verbal,"Kosakata jarang, silogisme",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+6,Psikotes,Materi,Modul 5,Verbal: Strategi waktu verbal,"Urutan mengerjakan, tebakan cerdas",1,,"Kosakata jarang, soal jebakan, batas waktu","Ulang konsep, daftar kata wajib"
+6,Psikotes,Materi,Modul 5,Figural: Titik lemah figural,Bentuk dengan skor terendah,1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+6,Psikotes,Materi,Modul 5,Figural: Peta campuran,Semua tipe peta berbatas waktu,1,,"Variasi kompleks, kecepatan","Langkah demi langkah, contoh terbimbing"
+6,Psikotes,Materi,Modul 5,Kecermatan: Simulasi tes hari-H,Urutan & jam sesuai tes resmi,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+6,Psikotes,Materi,Modul 5,Kecermatan: Ketahanan & konsistensi,Grafik stabil 10 kolom,1,,Target kolom di atas ambang,Naikkan kecepatan bertahap
+6,Psikotes,Materi,Modul 5,Kepribadian: Wawancara psikologi,"Simulasi wawancara 15–30 menit, umpan balik",1,,Konsistensi & simulasi,Bahas alasan tiap pilihan
+6,Psikotes,Tryout,Modul 5,Try out bulanan psikotes,"CAT lengkap, Sabtu terakhir bulan",1,,Target naik ≥5 poin,Target lulus ambang 61
+6,Psikotes,Pembahasan,Modul 5,Pembahasan try out psikotes,Senin minggu berikutnya; analisis titik lemah per siswa,1,,Bahas soal tersulit,Bahas semua soal yang salah
+6,Jasmani,Materi,Modul 5,Lari 12 menit,"Interval, tempo, jarak bertahap",4,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Jasmani,Materi,Modul 5,Pull up / chinning,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Jasmani,Materi,Modul 5,Push up,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Jasmani,Materi,Modul 5,Sit up & plank,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Jasmani,Materi,Modul 5,Shuttle run & kelincahan,,1,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Jasmani,Materi,Modul 5,Renang,"Gaya dada/bebas, jarak & waktu seleksi",3,,Nilai ≥80,"Lulus ambang, naik bertahap"
+6,Jasmani,Tryout,Modul 5,PKJ bulanan,Tes kesamaptaan lengkap,1,,Nilai ≥80,"Lulus ambang, naik bertahap"

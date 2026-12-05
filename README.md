@@ -50,3 +50,15 @@ Aplikasi berjalan di port 3000 lokal VPS. Pasang reverse proxy HTTPS (mis. Caddy
 - Akun terkunci 15 menit setelah 5 kali salah kata sandi.
 - Setiap halaman dan aksi memeriksa peran di server.
 - Kebijakan privasi di `/privasi` masih **draf** dan perlu ditinjau pihak hukum sebelum dipakai siswa sungguhan.
+
+## Otak: paket, kelas, dan jadwal otomatis (langkah 2)
+
+- **Paket** (1/3/6/12 bulan) per program. Paket N bulan membuka bulan belajar 1..N dari silabus; 1 bulan belajar = 4 minggu.
+- **Kelas**: mode *angkatan* (semua mulai pada tanggal kelas) atau *mandiri* (tanggal mulai per siswa).
+  Tiap kelas punya slot mingguan per bidang (mis. Akademik Senin–Sabtu 08.00); slot boleh khusus Kelas C/A/B.
+- **Silabus** diimpor dari CSV (Panel Admin → Program → Impor silabus). Contoh lengkap:
+  `prisma/data/silabus-polri-2027.csv` (Silabus Rumah Binlat 2027, Polri: Kelas C + Modul 1–5, 288 pertemuan inti).
+- **Jadwal siswa dihitung otomatis** (`src/lib/jadwal.ts`): pertemuan silabus diisikan berurutan ke slot kelas mulai
+  tanggal mulai siswa. Materi/kuis/try out sebuah pertemuan terbuka mulai tanggal pertemuannya (WITA) sampai akses paket berakhir.
+- Seed membuat paket "Polri 6 bulan", kelas "Polri Angkatan Uji Coba" (mulai 4 Jan 2027), dan silabus Polri bila belum ada.
+- Siswa dummy untuk uji coba: `DUMMY_PASSWORD=... npm run db:dummy` (tidak dijalankan otomatis).

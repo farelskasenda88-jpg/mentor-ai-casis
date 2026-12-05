@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { ageOn } from "@/lib/date";
@@ -28,7 +29,7 @@ export default async function AdminPage() {
     }),
     db.program.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      include: { _count: { select: { enrollments: true } } },
+      include: { _count: { select: { enrollments: true, packages: true, classGroups: true, syllabusItems: true } } },
     }),
     db.user.findMany({
       where: { role: { in: ["ADMIN", "PELATIH"] } },
@@ -87,7 +88,7 @@ export default async function AdminPage() {
       <div className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
           <h2 className="font-bold">Program</h2>
-          <span className="text-xs text-muted">Paket, jadwal, dan aturan buka konten diatur di langkah berikutnya</span>
+          <span className="text-xs text-muted">Klik nama program untuk mengatur paket, kelas, jadwal, dan silabus</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
@@ -95,14 +96,24 @@ export default async function AdminPage() {
               <tr>
                 <th className="px-4 py-2.5">PROGRAM</th>
                 <th className="px-4 py-2.5">PENDAFTAR</th>
+                <th className="px-4 py-2.5">PAKET</th>
+                <th className="px-4 py-2.5">KELAS</th>
+                <th className="px-4 py-2.5">SILABUS</th>
                 <th className="px-4 py-2.5">STATUS</th>
               </tr>
             </thead>
             <tbody>
               {programs.map((p) => (
                 <tr key={p.id} className="border-t border-line">
-                  <td className="px-4 py-2.5 font-semibold">{p.name}</td>
+                  <td className="px-4 py-2.5 font-semibold">
+                    <Link href={`/admin/program/${p.slug}`} className="text-brand-600 underline">
+                      {p.name}
+                    </Link>
+                  </td>
                   <td className="px-4 py-2.5">{p._count.enrollments}</td>
+                  <td className="px-4 py-2.5">{p._count.packages}</td>
+                  <td className="px-4 py-2.5">{p._count.classGroups}</td>
+                  <td className="px-4 py-2.5">{p._count.syllabusItems ? "Ada" : "Belum"}</td>
                   <td className="px-4 py-2.5">{p.active ? "Dibuka" : "Ditutup"}</td>
                 </tr>
               ))}
