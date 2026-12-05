@@ -7,5 +7,18 @@ Server sementara sampai VPS siap. **Jangan masukkan data siswa sungguhan.**
 - Perintah build: skrip `vercel-build` (migrasi database, isi data awal, lalu build).
 - Variabel lingkungan yang diisi manual di Vercel: `APP_URL=https://uji.rumahbinlat.com`, `UJI_COBA=1`,
   `SEED_ADMIN_NAME`, `SEED_ADMIN_PHONE`, `SEED_ADMIN_PASSWORD` (admin pertama, dibuat sekali).
+  Seed hanya membuat admin bila database belum punya admin sama sekali. Setelah itu, mengubah `SEED_ADMIN_*`
+  tidak berpengaruh apa pun.
+
+## Mengganti nomor admin (mis. dari nomor pribadi ke nomor admin resmi)
+
+Cara paling sederhana (akun tetap sama, kata sandi tetap sama):
+1. Masuk sebagai admin, buka Panel Admin → kotak "Akun pelatih & admin".
+2. Pada akun Anda, klik **Ganti nomor HP**, isi nomor resmi, lalu **Simpan nomor**.
+3. Mulai sekarang masuk dengan nomor resmi. Nomor pribadi tidak bisa dipakai masuk lagi.
+
+Cara lain (dua akun terpisah): tambah admin baru dengan nomor resmi, masuk dengan akun baru itu,
+lalu klik **Nonaktifkan** pada akun lama. Akun nonaktif langsung keluar dari semua perangkat dan tidak bisa masuk.
+Pengaman: admin tidak bisa menonaktifkan akunnya sendiri, dan admin aktif terakhir tidak bisa dinonaktifkan.
 - DNS di hPanel Hostinger (rumahbinlat.com): satu rekaman CNAME, nama `uji`, nilai sesuai yang ditampilkan Vercel.
   Rekaman lain (situs utama, email) tidak diubah.
