@@ -58,6 +58,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   sessions    Session[]
+  passwordResets PasswordReset[]
   enrollments Enrollment[]
   attempts    Attempt[]
   // pelatih -> kelas yang dipegang
@@ -78,6 +79,20 @@ model Session {
   expiresAt DateTime
   userAgent String?
   createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Tautan atur ulang kata sandi sekali pakai, dibuat admin dan dikirim manual (WhatsApp).
+model PasswordReset {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique // hanya hash token yang disimpan
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdById String?
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
 
   @@index([userId])
 }

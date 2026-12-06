@@ -35,3 +35,18 @@ Sekali saja, di dashboard Vercel proyek `mentor-ai-casis`:
 
 Paket Hobby gratis sampai 1 GB. Sebelum langkah ini, unggah PDF/gambar menampilkan pesan pengingat;
 tautan video tetap bisa dipakai. File tidak pernah bisa dibuka publik: selalu lewat aplikasi yang memeriksa login.
+
+## Lupa kata sandi
+
+- **Siswa, wali, pelatih lupa sandi:** admin membuka Panel Admin → kartu "Atur ulang kata sandi" → isi nomor HP
+  akun → "Buat tautan atur ulang" → "Kirim lewat WhatsApp". Tautan berlaku 24 jam dan hanya sekali pakai.
+- **Tombol WhatsApp di halaman "Lupa kata sandi?" (opsional):** isi variabel `ADMIN_WHATSAPP` di Vercel
+  (Settings → Environment Variables) dengan nomor WhatsApp kantor, lalu Redeploy. Tanpa variabel ini halaman
+  hanya menampilkan petunjuk tertulis. Jangan pakai nomor pribadi; nomor ini tampil untuk publik.
+- **Ganti sandi sendiri:** setelah masuk, klik "Ganti sandi" di bagian atas (siswa: tab Akun → Ganti kata sandi).
+- **Pemulihan darurat admin** (hanya bila tidak ada admin lain yang bisa membuat tautan):
+  1. Vercel → Settings → Environment Variables → tambah `PULIHKAN_ADMIN_HP` (nomor akun admin) dan
+     `PULIHKAN_ADMIN_SANDI` (sandi baru, minimal 10 karakter berisi huruf dan angka), environment Production.
+  2. Deployments → deployment terbaru → ⋯ → Redeploy.
+  3. Masuk dengan sandi baru, lalu **hapus kedua variabel itu** (kalau dibiarkan, setiap deploy mengembalikan
+     sandi ke nilai tersebut).

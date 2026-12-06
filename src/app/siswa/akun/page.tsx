@@ -91,6 +91,9 @@ export default async function AkunSiswa() {
       <InstallApp />
 
       <Card className="flex flex-col gap-2 text-sm">
+        <Link href="/akun/sandi" className="flex min-h-11 items-center font-semibold text-brand-600">
+          Ganti kata sandi
+        </Link>
         <Link href="/privasi" className="flex min-h-11 items-center font-semibold text-brand-600">
           Kebijakan privasi & data pribadi
         </Link>

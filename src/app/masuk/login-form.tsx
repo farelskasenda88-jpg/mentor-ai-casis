@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
 import { Button, Field, Notice } from "@/components/ui";
@@ -28,7 +29,9 @@ export function LoginForm() {
         errors={state?.errors?.password}
         required
       />
-      <p className="-mt-1 text-right text-xs text-[#8a96ad]">Lupa kata sandi? Hubungi admin Rumah Binlat.</p>
+      <Link href="/lupa-sandi" className="-mt-1 self-end text-sm font-semibold text-gold-400 underline">
+        Lupa kata sandi?
+      </Link>
       <Button variant="gold" disabled={pending} className="font-extrabold">
         {pending ? "Memeriksa…" : "Masuk"}
       </Button>
