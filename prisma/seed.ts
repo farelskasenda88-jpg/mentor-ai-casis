@@ -1,10 +1,15 @@
-// Mengisi data awal: daftar Program dan akun admin pertama.
+// Mengisi data awal: daftar Program, paket + kelas + silabus uji coba Polri, dan akun admin pertama.
+// Tidak membuat data siswa (data siswa dummy: npm run db:dummy).
 // Jalankan: npm run db:seed  (aman dijalankan berulang kali)
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { readFileSync } from "node:fs";
 import { normalizePhone } from "../src/lib/phone";
+import { DEFAULT_WEEKLY_SLOTS } from "../src/lib/jadwal";
+import { parseSyllabusCsv } from "../src/lib/silabus";
+import { DELIVERY_LABEL, PERINTIS, POLRI_PRICES } from "../src/lib/paket";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -29,6 +34,7 @@ async function main() {
     });
   }
   console.log(`Program: ${PROGRAMS.length} siap.`);
+  await seedPolriTrial();
 
   const { SEED_ADMIN_NAME, SEED_ADMIN_PHONE, SEED_ADMIN_PASSWORD } = process.env;
   if (!SEED_ADMIN_PHONE || !SEED_ADMIN_PASSWORD) {
@@ -61,6 +67,60 @@ async function main() {
     },
   });
   console.log("Admin pertama dibuat.");
+}
+
+/**
+ * Uji coba pertama: Program Polri, satu paket, satu kelas angkatan, silabus Rumah Binlat 2027.
+ * Hanya dibuat bila belum ada; perubahan admin di panel tidak ditimpa.
+ */
+async function seedPolriTrial() {
+  const polri = await db.program.findUniqueOrThrow({ where: { slug: "polri" } });
+
+  const itemCount = await db.syllabusItem.count({ where: { programId: polri.id } });
+  if (itemCount === 0) {
+    const csv = readFileSync(new URL("./data/silabus-polri-2027.csv", import.meta.url), "utf8");
+    const parsed = parseSyllabusCsv(csv);
+    if (!parsed.ok) throw new Error(`Silabus Polri tidak valid: ${parsed.errors.join("; ")}`);
+    await db.syllabusItem.createMany({
+      data: parsed.rows.map((r) => ({ ...r, programId: polri.id, source: "Silabus Rumah Binlat 2027" })),
+    });
+    console.log(`Silabus Polri: ${parsed.rows.length} materi diimpor.`);
+  }
+
+  // 12 paket Polri dengan harga yang dikunci 6 Des 2026 (online / hybrid / tatap muka × 1, 3, 6, 12 bulan).
+  const pkgCount = await db.package.count({ where: { programId: polri.id } });
+  if (pkgCount === 0) {
+    await db.package.createMany({
+      data: POLRI_PRICES.map((p) => ({
+        programId: polri.id,
+        name: `Polri ${DELIVERY_LABEL[p.mode]} ${p.months} bulan`,
+        durationMonths: p.months,
+        deliveryMode: p.mode,
+        priceRupiah: p.price,
+        promoPriceRupiah: p.perintis ?? null,
+        promoLabel: p.perintis ? PERINTIS.label : null,
+        promoUntil: p.perintis ? PERINTIS.until : null,
+        description:
+          p.mode === "TATAP_MUKA" && p.months === 12 ? "6 bulan tatap muka + 6 bulan hybrid" : null,
+      })),
+    });
+    console.log(`Paket Polri: ${POLRI_PRICES.length} paket dibuat.`);
+  }
+
+  const classCount = await db.classGroup.count({ where: { programId: polri.id } });
+  if (classCount === 0) {
+    await db.classGroup.create({
+      data: {
+        programId: polri.id,
+        name: "Polri Angkatan Uji Coba",
+        mode: "ANGKATAN",
+        startDate: new Date(Date.UTC(2027, 0, 4)), // Senin, 4 Januari 2027
+        capacity: 20,
+        slots: { create: DEFAULT_WEEKLY_SLOTS.map((s) => ({ ...s, level: null })) },
+      },
+    });
+    console.log("Kelas Polri Angkatan Uji Coba dibuat.");
+  }
 }
 
 main()

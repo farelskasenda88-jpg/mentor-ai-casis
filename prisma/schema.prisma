@@ -1,6 +1,9 @@
 // Skema database Mentor AI.
 // Langkah 1 (Kepala): akun, sesi login, persetujuan wali, dan Program.
-// Paket, jadwal, modul, kuis menyusul di langkah 2 (Otak) dan 4 (Tangan).
+// Langkah 2 (Otak): Paket, Kelas (angkatan/mandiri), slot jadwal mingguan, silabus,
+//   dan pendaftaran siswa ke paket + kelas. Jadwal per siswa DIHITUNG dari data ini
+//   (lihat src/lib/jadwal.ts), tidak disimpan satu per satu.
+// Kuis, try out, dan nilai menyusul di langkah 4 (Tangan).
 
 generator client {
   provider = "prisma-client"
@@ -117,20 +120,160 @@ model Program {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  enrollments Enrollment[]
+  enrollments   Enrollment[]
+  packages      Package[]
+  classGroups   ClassGroup[]
+  syllabusItems SyllabusItem[]
 }
 
-model Enrollment {
+/**
+ * Bidang pelajaran; tiap bidang punya slot jadwal mingguan sendiri.
+ */
+enum Subject {
+  AKADEMIK
+  PSIKOTES
+  JASMANI
+  TAMBAHAN // PMK, wawancara, antropometri, komputer, dll.
+}
+
+enum SessionKind {
+  MATERI
+  TRYOUT
+  PEMBAHASAN
+}
+
+enum ClassMode {
+  ANGKATAN // semua siswa mulai bersama pada tanggal mulai kelas
+  MANDIRI // tiap siswa mulai kapan saja; jadwal dihitung dari tanggal mulainya sendiri
+}
+
+/**
+ * Tingkat penempatan: bulan 1 semua di Kelas C, lalu A (unggulan) atau B (penguatan).
+ */
+enum ClassLevel {
+  C
+  A
+  B
+}
+
+/// Jenis kelas paket (harga dan jumlah pertemuan langsung berbeda).
+enum DeliveryMode {
+  ONLINE // semua daerah: kelas Zoom + LMS
+  HYBRID // Manado: sebagian tatap muka + LMS
+  TATAP_MUKA // tatap muka penuh + LMS
+}
+
+/**
+ * Paket yang dibeli siswa, mis. "Polri 6 bulan".
+ */
+model Package {
+  id               String       @id @default(cuid())
+  programId        String
+  program          Program      @relation(fields: [programId], references: [id])
+  name             String
+  durationMonths   Int // 1, 3, 6, atau 12
+  deliveryMode     DeliveryMode @default(TATAP_MUKA)
+  priceRupiah      Int? // harga normal; pembayaran online menyusul di Versi 2
+  // Harga promo (mis. harga perintis) berlaku sampai promoUntil (tanggal WITA, inklusif)
+  promoPriceRupiah Int?
+  promoLabel       String?
+  promoUntil       DateTime?    @db.Date
+  description      String?
+  active           Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  enrollments Enrollment[]
+
+  @@unique([programId, name])
+}
+
+/**
+ * Kelas: kelompok belajar dengan pola jadwal mingguan.
+ */
+model ClassGroup {
   id        String    @id @default(cuid())
-  studentId String
-  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   programId String
   program   Program   @relation(fields: [programId], references: [id])
-  // Tanggal mulai menentukan kapan jadwal/materi terbuka (diisi admin; dipakai di langkah 2)
+  name      String
+  mode      ClassMode
+  // Wajib untuk ANGKATAN; dikosongkan untuk MANDIRI.
   startDate DateTime? @db.Date
+  capacity  Int?
+  active    Boolean   @default(true)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  slots       ClassSlot[]
+  enrollments Enrollment[]
+
+  @@unique([programId, name])
+}
+
+/**
+ * Satu slot jadwal mingguan, mis. "Senin 08.00–10.00 Akademik".
+ * level kosong = berlaku untuk semua tingkat; diisi C/A/B bila tiap tingkat punya jam sendiri.
+ */
+model ClassSlot {
+  id           String      @id @default(cuid())
+  classGroupId String
+  classGroup   ClassGroup  @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  weekday      Int // 1 = Senin ... 7 = Minggu
+  startTime    String // "08:00" (WITA)
+  endTime      String // "10:00" (WITA)
+  subject      Subject
+  level        ClassLevel?
+  room         String?
+
+  @@index([classGroupId])
+}
+
+/**
+ * Satu baris silabus. `sessions` = jumlah pertemuan untuk materi ini.
+ * `month` = bulan belajar ke- (1 = Kelas C, 2..6 = Modul 1..5 Kelas A/B). 1 bulan belajar = 4 minggu.
+ * Urutan dalam bulan dan bidang yang sama mengikuti `position`.
+ */
+model SyllabusItem {
+  id        String      @id @default(cuid())
+  programId String
+  program   Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  month     Int
+  subject   Subject
+  kind      SessionKind @default(MATERI)
+  position  Int
+  module    String // "Kelas C", "Modul 1", ...
+  topic     String // materi
+  subtopic  String?
+  sessions  Int         @default(1)
+  outcome   String? // capaian & evaluasi
+  emphasisA String? // penekanan Kelas A
+  emphasisB String? // penekanan Kelas B
+  source    String? // mis. "Silabus Rumah Binlat 2027"
+  createdAt DateTime    @default(now())
+
+  @@index([programId, month, subject, position])
+}
+
+model Enrollment {
+  id           String      @id @default(cuid())
+  studentId    String
+  student      User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  programId    String
+  program      Program     @relation(fields: [programId], references: [id])
+  // Tanggal mulai menentukan kapan jadwal/materi terbuka (WITA).
+  // Kelas ANGKATAN: sama dengan tanggal mulai kelas. Kelas MANDIRI: diisi admin per siswa.
+  startDate    DateTime?   @db.Date
+  packageId    String?
+  package      Package?    @relation(fields: [packageId], references: [id])
+  classGroupId String?
+  classGroup   ClassGroup? @relation(fields: [classGroupId], references: [id])
+  level        ClassLevel  @default(C)
+  // Akses berakhir (tanggal terakhir boleh belajar), dihitung dari tanggal mulai + durasi paket.
+  accessUntil  DateTime?   @db.Date
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
   @@index([studentId])
   @@index([programId])
+  @@index([classGroupId])
 }
