@@ -3,7 +3,8 @@
 // Langkah 2 (Otak): Paket, Kelas (angkatan/mandiri), slot jadwal mingguan, silabus,
 //   dan pendaftaran siswa ke paket + kelas. Jadwal per siswa DIHITUNG dari data ini
 //   (lihat src/lib/jadwal.ts), tidak disimpan satu per satu.
-// Kuis, try out, dan nilai menyusul di langkah 4 (Tangan).
+// Langkah 4 (Tangan): bahan belajar (PDF/video), bank soal, kuis/try out bernilai otomatis,
+//   nilai jasmani dari pelatih, dan penempatan Kelas A/B otomatis.
 
 generator client {
   provider = "prisma-client"
@@ -58,6 +59,9 @@ model User {
 
   sessions    Session[]
   enrollments Enrollment[]
+  attempts    Attempt[]
+  // pelatih -> kelas yang dipegang
+  coachedClasses ClassGroup[] @relation("ClassCoaches")
   // siswa -> wali (bisa lebih dari satu wali)
   guardians   GuardianLink[] @relation("StudentLinks")
   // wali -> anak
@@ -117,11 +121,17 @@ model Program {
   description String?
   active      Boolean  @default(true)
   sortOrder   Int      @default(0)
+  // Ambang penempatan: rata-rata nilai try out penempatan >= ambang -> Kelas A, di bawahnya -> Kelas B.
+  placementPassScore Int @default(61)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   enrollments   Enrollment[]
   packages      Package[]
+  materials     Material[]
+  questions     Question[]
+  assessments   Assessment[]
+  files         StoredFile[]
   classGroups   ClassGroup[]
   syllabusItems SyllabusItem[]
 }
@@ -206,6 +216,7 @@ model ClassGroup {
 
   slots       ClassSlot[]
   enrollments Enrollment[]
+  coaches     User[]       @relation("ClassCoaches")
 
   @@unique([programId, name])
 }
@@ -251,6 +262,10 @@ model SyllabusItem {
   source    String? // mis. "Silabus Rumah Binlat 2027"
   createdAt DateTime    @default(now())
 
+  materials    Material[]
+  assessments  Assessment[]
+  manualScores ManualScore[]
+
   @@index([programId, month, subject, position])
 }
 
@@ -270,10 +285,192 @@ model Enrollment {
   level        ClassLevel  @default(C)
   // Akses berakhir (tanggal terakhir boleh belajar), dihitung dari tanggal mulai + durasi paket.
   accessUntil  DateTime?   @db.Date
+  // Terisi saat tingkat A/B sudah ditetapkan (otomatis dari try out penempatan, atau oleh admin).
+  // Selama kosong, sistem boleh menetapkan tingkat otomatis.
+  placedAt     DateTime?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  attempts     Attempt[]
+  manualScores ManualScore[]
 
   @@index([studentId])
   @@index([programId])
   @@index([classGroupId])
+}
+
+// ======================= Langkah 4: Tangan =======================
+
+enum FileScope {
+  MATERI // bahan belajar per pertemuan
+  SOAL // gambar soal / opsi
+}
+
+/// File yang diunggah (PDF, gambar). Isi file ada di penyimpanan (Vercel Blob privat atau disk VPS),
+/// tidak pernah bisa dibuka langsung: selalu lewat /berkas/[id] yang memeriksa hak akses.
+model StoredFile {
+  id           String    @id @default(cuid())
+  programId    String
+  program      Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  scope        FileScope
+  storageKey   String    @unique
+  name         String
+  contentType  String
+  size         Int
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+
+  materials Material[]
+
+  @@index([programId, scope, name])
+}
+
+enum MaterialKind {
+  PDF
+  VIDEO // tautan YouTube (tidak terdaftar) / Google Drive
+  TAUTAN
+  GAMBAR
+}
+
+/// Bahan belajar untuk satu materi silabus; terbuka bersama pertemuannya.
+model Material {
+  id             String       @id @default(cuid())
+  programId      String
+  program        Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  syllabusItemId String
+  syllabusItem   SyllabusItem @relation(fields: [syllabusItemId], references: [id], onDelete: Cascade)
+  title          String
+  kind           MaterialKind
+  fileId         String?
+  file           StoredFile?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  url            String?
+  position       Int          @default(0)
+  createdById    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([syllabusItemId])
+}
+
+enum QuestionType {
+  PG // pilihan ganda, satu jawaban benar
+  PG_KOMPLEKS // lebih dari satu jawaban benar (mis. "A dan C"), harus tepat semua
+  POIN // tiap opsi punya poin (mis. kepribadian/TKP)
+  ESSAY // dinilai pelatih
+}
+
+/// Satu soal di bank soal program.
+model Question {
+  id          String       @id @default(cuid())
+  programId   String
+  program     Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  subject     Subject
+  category    String // mis. "Kecerdasan", "Kepribadian", "Pengetahuan Umum"
+  type        QuestionType
+  text        String
+  imageId     String? // StoredFile (scope SOAL)
+  /// [{ label: "A", text: "...", imageId?: string, points?: number }]
+  options     Json         @default("[]")
+  /// PG: "C"; PG_KOMPLEKS: "A,C"; ESSAY: contoh jawaban; POIN: kosong
+  answer      String?
+  explanation String?
+  videoUrl    String?
+  weight      Int          @default(1)
+  active      Boolean      @default(true)
+  source      String? // nama file impor
+  fingerprint String // pencegah soal ganda saat impor ulang
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  assessments AssessmentQuestion[]
+
+  @@unique([programId, fingerprint])
+  @@index([programId, subject, category])
+}
+
+enum AssessmentKind {
+  KUIS
+  TRYOUT
+}
+
+/// Kuis atau try out. Bila ditautkan ke materi silabus, terbuka otomatis pada tanggal pertemuan
+/// terakhir materi itu (WITA) sampai akses paket berakhir. Tanpa tautan = latihan bebas.
+model Assessment {
+  id              String         @id @default(cuid())
+  programId       String
+  program         Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+  title           String
+  kind            AssessmentKind
+  subject         Subject
+  syllabusItemId  String?
+  syllabusItem    SyllabusItem?  @relation(fields: [syllabusItemId], references: [id], onDelete: SetNull)
+  durationMinutes Int
+  maxAttempts     Int            @default(1) // 0 = boleh diulang tanpa batas
+  shuffle         Boolean        @default(true)
+  showReview      Boolean        @default(true) // tampilkan kunci & pembahasan setelah selesai
+  active          Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  questions AssessmentQuestion[]
+  attempts  Attempt[]
+
+  @@index([programId])
+  @@index([syllabusItemId])
+}
+
+model AssessmentQuestion {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  questionId   String
+  question     Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position     Int
+
+  @@unique([assessmentId, questionId])
+  @@index([questionId])
+}
+
+/// Satu kali pengerjaan kuis/try out oleh siswa. Nilai dihitung di server saat dikumpulkan.
+model Attempt {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrollmentId String
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  startedAt    DateTime   @default(now())
+  deadline     DateTime
+  submittedAt  DateTime?
+  questionIds  Json // urutan soal untuk siswa ini
+  answers      Json       @default("{}") // { questionId: "A" | "A,C" | "teks essay" }
+  score        Float? // 0–100
+  points       Float?
+  maxPoints    Float?
+  correct      Int?
+  /// { kategori: { got, max } } untuk analisis titik lemah
+  breakdown    Json?
+  /// { questionId: poin } nilai essay dari pelatih
+  essayPoints  Json?
+  needsGrading Boolean    @default(false)
+
+  @@index([studentId, assessmentId])
+  @@index([enrollmentId])
+  @@index([assessmentId, submittedAt])
+}
+
+/// Nilai yang diinput pelatih untuk try out/tes di luar aplikasi (mis. tes kesamaptaan jasmani).
+model ManualScore {
+  id             String       @id @default(cuid())
+  enrollmentId   String
+  enrollment     Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  syllabusItemId String
+  syllabusItem   SyllabusItem @relation(fields: [syllabusItemId], references: [id], onDelete: Cascade)
+  score          Float // 0–100
+  note           String?
+  recordedById   String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([enrollmentId, syllabusItemId])
 }

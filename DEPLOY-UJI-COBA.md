@@ -25,3 +25,13 @@ lalu klik **Nonaktifkan** pada akun lama. Akun nonaktif langsung keluar dari sem
 Pengaman: admin tidak bisa menonaktifkan akunnya sendiri, dan admin aktif terakhir tidak bisa dinonaktifkan.
 - DNS di hPanel Hostinger (rumahbinlat.com): satu rekaman CNAME, nama `uji`, nilai sesuai yang ditampilkan Vercel.
   Rekaman lain (situs utama, email) tidak diubah.
+
+## Penyimpanan file (PDF materi & gambar soal) — Vercel Blob privat
+
+Sekali saja, di dashboard Vercel proyek `mentor-ai-casis`:
+1. Buka tab **Storage** → **Create Database/Store** → pilih **Blob**.
+2. Pilih akses **Private**, wilayah Singapore (sin1), beri nama mis. `mentor-ai-berkas`, lalu **Create**.
+3. Sambungkan ke proyek untuk Production dan Preview (Vercel mengisi `BLOB_STORE_ID` otomatis), lalu **Redeploy**.
+
+Paket Hobby gratis sampai 1 GB. Sebelum langkah ini, unggah PDF/gambar menampilkan pesan pengingat;
+tautan video tetap bisa dipakai. File tidak pernah bisa dibuka publik: selalu lewat aplikasi yang memeriksa login.

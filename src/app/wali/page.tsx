@@ -5,6 +5,9 @@ import { ageOn, formatDateId } from "@/lib/date";
 import { revokeConsent } from "@/app/actions/consent";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
+import { enrollmentRecap } from "@/lib/kuis-db";
+import { formatScore } from "@/lib/penilaian";
+import { LEVEL_LABEL } from "@/lib/siswa";
 
 export const metadata: Metadata = { title: "Wali" };
 
@@ -23,10 +26,26 @@ export default async function WaliPage({ searchParams }: { searchParams: Promise
     orderBy: { createdAt: "asc" },
     include: {
       student: {
-        select: { name: true, birthDate: true, enrollments: { select: { program: { select: { name: true } } } } },
+        select: {
+          name: true,
+          birthDate: true,
+          enrollments: {
+            orderBy: { createdAt: "desc" },
+            select: { id: true, level: true, program: { select: { name: true } } },
+          },
+        },
       },
     },
   });
+
+  // Rekap nilai hanya untuk anak yang persetujuannya aktif.
+  const recaps = new Map(
+    await Promise.all(
+      links
+        .filter((l) => l.status === "DISETUJUI" && l.student.enrollments[0])
+        .map(async (l) => [l.id, await enrollmentRecap(l.student.enrollments[0].id)] as const),
+    ),
+  );
 
   return (
     <AppShell user={user}>
@@ -44,6 +63,7 @@ export default async function WaliPage({ searchParams }: { searchParams: Promise
             </div>
             <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-bold">{STATUS[l.status]}</span>
           </div>
+          {recaps.get(l.id) && <ChildScores recap={recaps.get(l.id)!} level={l.student.enrollments[0].level} />}
           {l.status === "DISETUJUI" && (
             <>
               <p className="text-xs text-muted">
@@ -60,7 +80,36 @@ export default async function WaliPage({ searchParams }: { searchParams: Promise
           )}
         </Card>
       ))}
-      <Notice tone="info">Jadwal dan nilai anak akan tampil di halaman ini pada tahap berikutnya.</Notice>
     </AppShell>
+  );
+}
+
+function ChildScores({ recap, level }: { recap: Awaited<ReturnType<typeof enrollmentRecap>>; level: "C" | "A" | "B" }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-surface p-3 text-sm">
+      <div className="flex justify-between">
+        <span>{LEVEL_LABEL[level]}</span>
+        <span>
+          Rata-rata try out <strong>{formatScore(recap.tryoutAverage)}</strong>
+        </span>
+      </div>
+      {recap.rows.length === 0 ? (
+        <span className="text-muted">Belum ada nilai.</span>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {recap.rows.slice(0, 6).map((r) => (
+            <li key={r.key} className="flex justify-between gap-2">
+              <span className="truncate">{r.title}</span>
+              <strong>{formatScore(r.score)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      {recap.weak[0] && recap.weak[0].percent < 61 && (
+        <span className="text-xs text-muted">
+          Perlu latihan tambahan: {recap.weak.filter((w) => w.percent < 61).slice(0, 3).map((w) => w.category).join(", ")}
+        </span>
+      )}
+    </div>
   );
 }

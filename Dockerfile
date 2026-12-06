@@ -19,6 +19,8 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
+# Folder unggahan (PDF materi, gambar soal); di docker-compose dipasang sebagai volume.
+RUN mkdir -p /app/uploads && chown app:app /app/uploads
 USER app
 EXPOSE 3000
 CMD ["node", "server.js"]

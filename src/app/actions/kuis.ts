@@ -1,0 +1,258 @@
+"use server";
+
+// Server Action kuis & try out (langkah 4 "Tangan").
+// - Admin/pelatih: membuat kuis/try out, mengisi soal acak dari bank soal, mengatur, menonaktifkan.
+// - Siswa: mulai, simpan jawaban otomatis, kumpulkan. Nilai SELALU dihitung di server.
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import * as z from "zod";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { canManageProgram } from "@/lib/akses";
+import { SUBJECTS } from "@/lib/jadwal";
+import { GRACE_MS, answersOf, finalizeAttempt, idsOf, startAttempt } from "@/lib/kuis-db";
+import { normalizeChoice, shuffled } from "@/lib/penilaian";
+import { fieldErrors, type FormState } from "@/lib/validation";
+
+const intField = (min: number, max: number, msg: string) =>
+  z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < min || n > max) {
+        ctx.addIssue({ code: "custom", message: msg });
+        return z.NEVER;
+      }
+      return n;
+    });
+
+const AssessmentSchema = z.object({
+  programId: z.string().min(1),
+  title: z.string().trim().min(3, { error: "Judul minimal 3 huruf." }).max(100),
+  kind: z.enum(["KUIS", "TRYOUT"]),
+  subject: z.enum(SUBJECTS),
+  syllabusItemId: z.string().transform((v) => v || null),
+  durationMinutes: intField(1, 300, "Durasi 1–300 menit."),
+  maxAttempts: intField(0, 20, "Isi 0 (tanpa batas) sampai 20."),
+  category: z.string().trim().max(60),
+  count: intField(0, 300, "Jumlah soal 0–300."),
+  shuffle: z.literal("on").optional(),
+  showReview: z.literal("on").optional(),
+});
+
+function refreshProgram(slug: string, assessmentId?: string) {
+  revalidatePath(`/admin/program/${slug}/kuis`);
+  if (assessmentId) revalidatePath(`/admin/kuis/${assessmentId}`);
+}
+
+/** Ambil soal acak aktif dari bank soal yang belum ada di kuis. */
+async function pickQuestions(programId: string, subject: string, category: string, count: number, exclude: string[]) {
+  if (count <= 0) return [];
+  const pool = await db.question.findMany({
+    where: {
+      programId,
+      active: true,
+      subject: subject as (typeof SUBJECTS)[number],
+      ...(category ? { category } : {}),
+      id: { notIn: exclude },
+    },
+    select: { id: true },
+  });
+  return shuffled(pool.map((q) => q.id)).slice(0, count);
+}
+
+export async function createAssessment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const parsed = AssessmentSchema.safeParse({
+    programId: formData.get("programId"),
+    title: formData.get("title"),
+    kind: formData.get("kind"),
+    subject: formData.get("subject"),
+    syllabusItemId: formData.get("syllabusItemId") ?? "",
+    durationMinutes: formData.get("durationMinutes"),
+    maxAttempts: formData.get("maxAttempts"),
+    category: formData.get("category") ?? "",
+    count: formData.get("count") ?? "0",
+    shuffle: formData.get("shuffle") ?? undefined,
+    showReview: formData.get("showReview") ?? undefined,
+  });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const { programId, category, count, shuffle, showReview, ...data } = parsed.data;
+  const program = await db.program.findUnique({ where: { id: programId } });
+  if (!program || !(await canManageProgram(user, programId))) return { message: "Program tidak ditemukan." };
+  if (data.syllabusItemId) {
+    const item = await db.syllabusItem.findFirst({ where: { id: data.syllabusItemId, programId } });
+    if (!item) return { errors: { syllabusItemId: ["Materi tidak ditemukan di program ini."] } };
+  }
+  const ids = await pickQuestions(programId, data.subject, category, count, []);
+  const a = await db.assessment.create({
+    data: {
+      ...data,
+      programId,
+      shuffle: !!shuffle,
+      showReview: !!showReview,
+      questions: { create: ids.map((questionId, i) => ({ questionId, position: i + 1 })) },
+    },
+  });
+  refreshProgram(program.slug);
+  redirect(`/admin/kuis/${a.id}?baru=${ids.length}`);
+}
+
+const AddSchema = z.object({
+  assessmentId: z.string().min(1),
+  category: z.string().trim().max(60),
+  count: intField(1, 300, "Jumlah soal 1–300."),
+});
+
+export async function addRandomQuestions(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const parsed = AddSchema.safeParse({
+    assessmentId: formData.get("assessmentId"),
+    category: formData.get("category") ?? "",
+    count: formData.get("count"),
+  });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const a = await db.assessment.findUnique({
+    where: { id: parsed.data.assessmentId },
+    include: { program: true, questions: { select: { questionId: true, position: true } } },
+  });
+  if (!a || !(await canManageProgram(user, a.programId))) return { message: "Kuis tidak ditemukan." };
+  const ids = await pickQuestions(
+    a.programId,
+    a.subject,
+    parsed.data.category,
+    parsed.data.count,
+    a.questions.map((q) => q.questionId),
+  );
+  if (!ids.length) return { message: "Tidak ada soal aktif lain di bidang/kategori itu." };
+  const start = Math.max(0, ...a.questions.map((q) => q.position));
+  await db.assessmentQuestion.createMany({
+    data: ids.map((questionId, i) => ({ assessmentId: a.id, questionId, position: start + i + 1 })),
+  });
+  refreshProgram(a.program.slug, a.id);
+  return {
+    ok: true,
+    message: `${ids.length} soal ditambahkan.${ids.length < parsed.data.count ? " (Soal di bank tidak cukup untuk jumlah yang diminta.)" : ""}`,
+  };
+}
+
+export async function removeAssessmentQuestion(formData: FormData): Promise<void> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const id = String(formData.get("id") ?? "");
+  const aq = await db.assessmentQuestion.findUnique({ where: { id }, include: { assessment: { include: { program: true } } } });
+  if (!aq || !(await canManageProgram(user, aq.assessment.programId))) return;
+  await db.assessmentQuestion.delete({ where: { id } });
+  refreshProgram(aq.assessment.program.slug, aq.assessmentId);
+}
+
+const SettingsSchema = AssessmentSchema.pick({
+  title: true,
+  syllabusItemId: true,
+  durationMinutes: true,
+  maxAttempts: true,
+  shuffle: true,
+  showReview: true,
+}).extend({ assessmentId: z.string().min(1) });
+
+export async function updateAssessment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const parsed = SettingsSchema.safeParse({
+    assessmentId: formData.get("assessmentId"),
+    title: formData.get("title"),
+    syllabusItemId: formData.get("syllabusItemId") ?? "",
+    durationMinutes: formData.get("durationMinutes"),
+    maxAttempts: formData.get("maxAttempts"),
+    shuffle: formData.get("shuffle") ?? undefined,
+    showReview: formData.get("showReview") ?? undefined,
+  });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const { assessmentId, shuffle, showReview, ...data } = parsed.data;
+  const a = await db.assessment.findUnique({ where: { id: assessmentId }, include: { program: true } });
+  if (!a || !(await canManageProgram(user, a.programId))) return { message: "Kuis tidak ditemukan." };
+  if (data.syllabusItemId) {
+    const item = await db.syllabusItem.findFirst({ where: { id: data.syllabusItemId, programId: a.programId } });
+    if (!item) return { errors: { syllabusItemId: ["Materi tidak ditemukan di program ini."] } };
+  }
+  await db.assessment.update({ where: { id: a.id }, data: { ...data, shuffle: !!shuffle, showReview: !!showReview } });
+  refreshProgram(a.program.slug, a.id);
+  return { ok: true, message: "Pengaturan disimpan." };
+}
+
+export async function toggleAssessment(formData: FormData): Promise<void> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const id = String(formData.get("id") ?? "");
+  const a = await db.assessment.findUnique({ where: { id }, include: { program: true } });
+  if (!a || !(await canManageProgram(user, a.programId))) return;
+  await db.assessment.update({ where: { id }, data: { active: !a.active } });
+  refreshProgram(a.program.slug, a.id);
+}
+
+// ---------- siswa ----------
+
+export async function startQuiz(formData: FormData): Promise<void> {
+  const user = await requireRole("SISWA");
+  const id = String(formData.get("assessmentId") ?? "");
+  const r = await startAttempt(user.id, id);
+  if (!r.ok) redirect(`/siswa/kuis/${encodeURIComponent(id)}?pesan=${encodeURIComponent(r.message)}`);
+  redirect(`/siswa/kerjakan/${r.attemptId}`);
+}
+
+const AnswersSchema = z.record(z.string().max(40), z.string().max(5000));
+
+async function ownOpenAttempt(studentId: string, attemptId: string) {
+  return db.attempt.findFirst({
+    where: { id: attemptId, studentId },
+    include: { assessment: { select: { id: true } } },
+  });
+}
+
+function cleanAnswers(raw: unknown, questionIds: string[], types: Map<string, string>) {
+  const parsed = AnswersSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const allowed = new Set(questionIds);
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(parsed.data)) {
+    if (!allowed.has(k)) continue;
+    const val = types.get(k) === "ESSAY" ? v.trim() : normalizeChoice(v);
+    if (val) out[k] = val;
+  }
+  return out;
+}
+
+async function typesOf(ids: string[]) {
+  const qs = await db.question.findMany({ where: { id: { in: ids } }, select: { id: true, type: true } });
+  return new Map(qs.map((q) => [q.id, q.type as string]));
+}
+
+/** Simpan jawaban sementara (dipanggil otomatis tiap beberapa detik). */
+export async function saveAnswers(
+  attemptId: string,
+  answers: unknown,
+): Promise<{ ok: boolean; expired?: boolean }> {
+  const user = await requireRole("SISWA");
+  const t = await ownOpenAttempt(user.id, attemptId);
+  if (!t || t.submittedAt) return { ok: false, expired: true };
+  if (Date.now() > t.deadline.getTime() + GRACE_MS) return { ok: false, expired: true };
+  const ids = idsOf(t.questionIds);
+  const clean = cleanAnswers(answers, ids, await typesOf(ids));
+  if (!clean) return { ok: false };
+  await db.attempt.updateMany({ where: { id: t.id, submittedAt: null }, data: { answers: clean } });
+  return { ok: true };
+}
+
+/** Kumpulkan. Jawaban yang dikirim setelah batas waktu diabaikan (dipakai jawaban tersimpan terakhir). */
+export async function submitQuiz(attemptId: string, answers: unknown): Promise<void> {
+  const user = await requireRole("SISWA");
+  const t = await ownOpenAttempt(user.id, attemptId);
+  if (!t) redirect("/siswa/nilai");
+  if (!t.submittedAt) {
+    const inTime = Date.now() <= t.deadline.getTime() + GRACE_MS;
+    const ids = idsOf(t.questionIds);
+    const clean = inTime ? cleanAnswers(answers, ids, await typesOf(ids)) : null;
+    await finalizeAttempt(t.id, clean ?? answersOf(t.answers));
+  }
+  revalidatePath("/siswa/nilai");
+    redirect(`/siswa/hasil/${t.id}`);
+}

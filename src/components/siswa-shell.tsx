@@ -7,7 +7,7 @@ export const KIND_LABEL = { MATERI: "Materi", TRYOUT: "Try out", PEMBAHASAN: "Pe
 
 // Kerangka layar siswa sesuai mockup v1: kepala (header) + isi + menu bawah ala aplikasi HP.
 
-type Tab = "beranda" | "jadwal" | "materi" | "akun";
+type Tab = "beranda" | "jadwal" | "materi" | "nilai" | "akun";
 
 const TABS: { id: Tab; href: string; label: string; icon: ReactNode }[] = [
   {
@@ -34,9 +34,21 @@ const TABS: { id: Tab; href: string; label: string; icon: ReactNode }[] = [
     icon: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h7" />,
   },
   {
+    id: "nilai",
+    href: "/siswa/nilai",
+    label: "Kuis & nilai",
+    icon: (
+      <>
+        <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z" />
+        <path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2" />
+        <path d="M9 13l2 2 4-4" />
+      </>
+    ),
+  },
+  {
     id: "akun",
     href: "/siswa/akun",
-    label: "Akun & paket",
+    label: "Akun",
     icon: (
       <>
         <circle cx="12" cy="8" r="4" />
@@ -94,7 +106,7 @@ export function SiswaShell({
         aria-label="Menu utama"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="mx-auto grid h-[72px] max-w-xl grid-cols-4">
+        <div className="mx-auto grid h-[72px] max-w-xl grid-cols-5">
           {TABS.map((t) => {
             const on = t.id === active;
             return (
