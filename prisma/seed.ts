@@ -8,7 +8,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { normalizePhone } from "../src/lib/phone";
-import { DEFAULT_WEEKLY_SLOTS } from "../src/lib/jadwal";
+import { DEFAULT_WEEKLY_SLOTS, accessUntil, todayDate } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
 import { DELIVERY_LABEL, PERINTIS, POLRI_PRICES } from "../src/lib/paket";
 
@@ -72,22 +72,108 @@ async function main() {
   console.log("Admin pertama (Super Admin) dibuat.");
 }
 
+// Sidik sandi (bcrypt, bukan sandi asli) akun uji coba. Sandi aslinya hanya ada di dokumen
+// "Daftar akun uji coba" milik pemilik. Hanya dipakai bila UJI_COBA=1 dan akun belum pernah dipakai masuk.
+const UJI_HASH = {
+  rubi1: "$2b$12$9I1Nf1uS0XIvEsUGSurgd.NQTRFPlJ.FH0fEzvoApwr4/xu5.jeZq",
+  rubi2: "$2b$12$NClybCpK94ZTRz7LDOfe6.PcWRonMbCo8Pk.0ei3qahPDVsf22vfu",
+  rubi3: "$2b$12$EqhYAmXw0ojmJl0y3O.Txuaou24omT4VljeHmVO./3RZ/SPe5gIcG",
+  guru: "$2b$12$9XqyS08HwK5br8tCTJ5oM.oVghMjJZltqD10tVRGXP4dSLGpQ3yj2",
+  siswa: "$2b$12$TA/BKWnyTb4kf.NJHGoHoORmoU8PBafcvobgHBcYqTibq86cTy75K",
+} as const;
+
 /**
- * Akun admin operasional "Admin RUBI 1–3" (RUBI = Rumah Binlat) dengan nomor palsu 0800-0000-000x
- * (nomor bebas pulsa, bukan milik siapa pun). Dibuat NONAKTIF dengan sandi acak yang tidak diketahui siapa pun.
- * Super Admin nanti: Ganti nomor HP -> Aktifkan -> buat tautan atur sandi untuk dikirim ke WhatsApp admin.
- * Hanya dibuat sekali; bila namanya sudah ada (walau nomornya sudah diganti), dilewati.
+ * Akun admin operasional "Admin RUBI 1–3" (RUBI = Rumah Binlat) dengan nomor sementara 0800-0000-090x
+ * (nomor bebas pulsa, bukan milik siapa pun).
+ * - Situs uji coba (UJI_COBA=1): aktif dengan sandi uji, selama akun belum pernah dipakai masuk.
+ * - Selain itu: dibuat NONAKTIF dengan sandi acak; Super Admin mengganti nomor, mengaktifkan, lalu mengirim tautan atur sandi.
+ * Setelah pernah dipakai masuk, seed tidak mengubah akun ini lagi.
  */
 async function seedRubiAdmins() {
+  const uji = process.env.UJI_COBA === "1";
   for (let i = 1; i <= 3; i++) {
     const name = `Admin RUBI ${i}`;
-    const phone = `62800000000${String(i).padStart(2, "0")}`; // 0800-0000-000x
-    const exists = await db.user.findFirst({ where: { OR: [{ name, role: "ADMIN" }, { phone }] } });
-    if (exists) continue;
+    const phone = `62800000009${String(i).padStart(2, "0")}`; // 0800-0000-090x
+    const oldPhone = `62800000000${String(i).padStart(2, "0")}`; // nomor sementara versi pertama, bentrok dengan data dummy
+    const hash = UJI_HASH[`rubi${i}` as "rubi1"];
+    let user = await db.user.findFirst({ where: { name, role: "ADMIN" } });
+    if (user && user.phone === oldPhone && !(await db.user.findUnique({ where: { phone } }))) {
+      user = await db.user.update({ where: { id: user.id }, data: { phone } });
+    }
+    if (!user) {
+      if (await db.user.findUnique({ where: { phone } })) continue;
+      await db.user.create({
+        data: {
+          name,
+          phone,
+          role: "ADMIN",
+          status: uji ? "AKTIF" : "NONAKTIF",
+          passwordHash: uji ? hash : await bcrypt.hash(randomBytes(24).toString("hex"), 12),
+        },
+      });
+      console.log(`${name} dibuat.`);
+    } else if (uji && !user.lastLoginAt && user.phone === phone) {
+      await db.user.update({ where: { id: user.id }, data: { status: "AKTIF", passwordHash: hash } });
+    }
+  }
+}
+
+/**
+ * Situs uji coba saja (UJI_COBA=1): satu guru uji dan satu siswa uji (dewasa, data buatan) di Program Polri.
+ * Siswa uji masuk kelas mandiri yang mulai pada hari akun dibuat, supaya kuis/try out langsung bisa dicoba.
+ */
+async function seedTestAccounts() {
+  if (process.env.UJI_COBA !== "1") return;
+  const polri = await db.program.findUniqueOrThrow({ where: { slug: "polri" } });
+  const mandiri =
+    (await db.classGroup.findFirst({ where: { programId: polri.id, mode: "MANDIRI" } })) ??
+    (await db.classGroup.create({
+      data: {
+        programId: polri.id,
+        name: "Polri Mandiri Uji Coba",
+        mode: "MANDIRI",
+        slots: { create: DEFAULT_WEEKLY_SLOTS.map((s) => ({ ...s, level: null })) },
+      },
+    }));
+  const angkatan = await db.classGroup.findFirst({ where: { programId: polri.id, mode: "ANGKATAN" } });
+
+  if (!(await db.user.findUnique({ where: { phone: "6280000000201" } }))) {
     await db.user.create({
-      data: { name, phone, role: "ADMIN", status: "NONAKTIF", passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 12) },
+      data: {
+        name: "Guru Uji Polri",
+        phone: "6280000000201",
+        role: "PELATIH",
+        passwordHash: UJI_HASH.guru,
+        coachedClasses: { connect: [mandiri, ...(angkatan ? [angkatan] : [])].map((c) => ({ id: c.id })) },
+      },
     });
-    console.log(`${name} dibuat (nonaktif, nomor sementara).`);
+    console.log("Guru Uji Polri dibuat.");
+  }
+
+  if (!(await db.user.findUnique({ where: { phone: "6280000000301" } }))) {
+    const pkg = await db.package.findFirst({
+      where: { programId: polri.id, durationMonths: 3, deliveryMode: "ONLINE" },
+    });
+    const start = todayDate();
+    await db.user.create({
+      data: {
+        name: "Siswa Uji Polri",
+        phone: "6280000000301",
+        role: "SISWA",
+        birthDate: new Date(Date.UTC(2005, 0, 1)),
+        passwordHash: UJI_HASH.siswa,
+        enrollments: {
+          create: {
+            programId: polri.id,
+            packageId: pkg?.id,
+            classGroupId: mandiri.id,
+            startDate: start,
+            accessUntil: pkg ? accessUntil(start, pkg.durationMonths) : null,
+          },
+        },
+      },
+    });
+    console.log("Siswa Uji Polri dibuat.");
   }
 }
 
@@ -187,6 +273,7 @@ async function seedPolriTrial() {
 // Admin RUBI dibuat setelah Super Admin pertama, supaya pemilik tetap menjadi Super Admin.
 main()
   .then(seedRubiAdmins)
+  .then(seedTestAccounts)
   .catch((e) => {
     console.error(e);
     process.exit(1);
