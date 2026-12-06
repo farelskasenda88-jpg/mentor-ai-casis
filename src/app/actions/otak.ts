@@ -318,6 +318,8 @@ export async function updateEnrollment(_prev: FormState, formData: FormData): Pr
       packageId,
       classGroupId,
       level,
+      // Tingkat A/B yang dipilih admin dianggap sudah ditetapkan; kembali ke C = belum ditempatkan.
+      placedAt: level === "C" ? null : level === e.level ? e.placedAt ?? new Date() : new Date(),
       startDate: start,
       accessUntil: computeAccessUntil(start, pkg?.durationMonths),
     },

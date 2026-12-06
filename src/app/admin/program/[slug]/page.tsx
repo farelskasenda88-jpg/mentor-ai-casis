@@ -9,6 +9,7 @@ import { formatDateId } from "@/lib/date";
 import { SUBJECTS, SUBJECT_LABEL, monthLabel } from "@/lib/jadwal";
 import { togglePackage } from "@/app/actions/otak";
 import { AppShell } from "@/components/app-shell";
+import { ProgramNav } from "@/components/program-nav";
 import { Card } from "@/components/ui";
 import { ClassForm, EnrollmentForm, PackageForm, SyllabusImportForm } from "../../otak-forms";
 
@@ -59,10 +60,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
   return (
     <AppShell user={user} wide>
-      <Link href="/admin" className="text-sm font-semibold text-brand-600 underline">
-        ← Panel admin
-      </Link>
-      <h1 className="text-2xl font-extrabold">Program {program.name}</h1>
+      <ProgramNav slug={program.slug} name={program.name} active="atur" isAdmin />
 
       {/* ---------- Paket ---------- */}
       <div className="grid gap-4 md:grid-cols-3">

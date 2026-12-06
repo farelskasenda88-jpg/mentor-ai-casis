@@ -1,0 +1,201 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { canManageProgram } from "@/lib/akses";
+import { SUBJECT_LABEL } from "@/lib/jadwal";
+import { asOptions, finalizeExpired } from "@/lib/kuis-db";
+import { formatScore } from "@/lib/penilaian";
+import { KIND_TEXT, itemOptions } from "@/lib/staf-db";
+import { removeAssessmentQuestion, toggleAssessment } from "@/app/actions/kuis";
+import { AppShell } from "@/components/app-shell";
+import { Card, Notice } from "@/components/ui";
+import { AddQuestionsForm, AssessmentSettingsForm } from "../../tangan-forms";
+
+export const metadata: Metadata = { title: "Kuis" };
+
+const dateTime = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Makassar",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export default async function KuisDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ baru?: string }>;
+}) {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const { id } = await params;
+  const { baru } = await searchParams;
+  const a = await db.assessment.findUnique({
+    where: { id },
+    include: {
+      program: true,
+      syllabusItem: { select: { month: true, topic: true } },
+      questions: {
+        orderBy: { position: "asc" },
+        include: { question: { select: { id: true, text: true, category: true, type: true, active: true, options: true } } },
+      },
+    },
+  });
+  if (!a || !(await canManageProgram(user, a.programId))) notFound();
+  await finalizeExpired({ assessmentId: a.id });
+
+  // Pelatih hanya melihat nilai siswa di kelas yang dipegangnya.
+  const scope = user.role === "PELATIH" ? { enrollment: { classGroup: { coaches: { some: { id: user.id } } } } } : {};
+  const [items, cats, attempts] = await Promise.all([
+    itemOptions(a.programId),
+    db.question.groupBy({
+      by: ["category"],
+      where: { programId: a.programId, subject: a.subject, active: true },
+      _count: true,
+      orderBy: { category: "asc" },
+    }),
+    db.attempt.findMany({
+      where: { assessmentId: a.id, ...scope },
+      orderBy: { startedAt: "desc" },
+      include: { student: { select: { name: true } } },
+      take: 300,
+    }),
+  ]);
+  const byStudent = new Map<string, { name: string; best: number | null; count: number; last: Date | null; open: boolean; grading: boolean }>();
+  for (const t of attempts) {
+    const s = byStudent.get(t.studentId) ?? { name: t.student.name, best: null, count: 0, last: null, open: false, grading: false };
+    s.count++;
+    if (t.submittedAt) {
+      if (s.best == null || (t.score ?? 0) > s.best) s.best = t.score;
+      if (!s.last || t.submittedAt > s.last) s.last = t.submittedAt;
+      if (t.needsGrading) s.grading = true;
+    } else s.open = true;
+    byStudent.set(t.studentId, s);
+  }
+  const students = [...byStudent.values()].sort((x, y) => (y.best ?? -1) - (x.best ?? -1));
+  const inactiveQuestions = a.questions.filter((q) => !q.question.active).length;
+
+  return (
+    <AppShell user={user} wide>
+      <Link href={`/admin/program/${a.program.slug}/kuis`} className="text-sm font-semibold text-brand-600 underline">
+        ← Kuis & try out {a.program.name}
+      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col">
+          <h1 className="text-2xl font-extrabold">{a.title}</h1>
+          <span className="text-sm text-muted">
+            {KIND_TEXT[a.kind]} · {SUBJECT_LABEL[a.subject]} · {a.questions.length} soal · {a.durationMinutes} menit ·{" "}
+            {a.maxAttempts === 0 ? "boleh diulang" : `maks. ${a.maxAttempts}x`} ·{" "}
+            {a.syllabusItem ? `terbuka bersama Bln ${a.syllabusItem.month} · ${a.syllabusItem.topic}` : "latihan bebas"}
+          </span>
+        </div>
+        <form action={toggleAssessment} className="flex items-center gap-3">
+          <input type="hidden" name="id" value={a.id} />
+          <span className={`text-sm font-bold ${a.active ? "text-ok-700" : "text-muted"}`}>
+            {a.active ? "Aktif (terlihat siswa)" : "Nonaktif"}
+          </span>
+          <button className="h-11 rounded-xl border border-[#c9d2e3] bg-white px-4 text-sm font-semibold">
+            {a.active ? "Nonaktifkan" : "Aktifkan"}
+          </button>
+        </form>
+      </div>
+      {baru && (
+        <Notice tone={Number(baru) > 0 ? "ok" : "warn"}>
+          {Number(baru) > 0
+            ? `Dibuat dengan ${baru} soal acak.`
+            : "Dibuat tanpa soal: bank soal untuk bidang/kategori itu masih kosong. Tambahkan soal di bawah."}
+        </Notice>
+      )}
+      {inactiveQuestions > 0 && (
+        <Notice tone="warn">
+          {inactiveQuestions} soal di kuis ini sudah dinonaktifkan di bank soal, tetapi tetap muncul di kuis ini. Hapus dari
+          daftar bila perlu.
+        </Notice>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="flex flex-col gap-3 md:col-span-2">
+          <h2 className="font-bold">Nilai siswa · {students.length}</h2>
+          {students.length === 0 ? (
+            <p className="text-sm text-muted">Belum ada yang mengerjakan.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="bg-surface text-xs tracking-wide text-muted">
+                  <tr>
+                    <th className="px-3 py-2">SISWA</th>
+                    <th className="px-3 py-2">NILAI TERBAIK</th>
+                    <th className="px-3 py-2">PENGERJAAN</th>
+                    <th className="px-3 py-2">TERAKHIR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((s, i) => (
+                    <tr key={i} className="border-t border-line">
+                      <td className="px-3 py-2 font-semibold">{s.name}</td>
+                      <td className="px-3 py-2">
+                        {formatScore(s.best)}
+                        {s.grading && <span className="text-xs text-warn-800"> · essay belum dinilai</span>}
+                      </td>
+                      <td className="px-3 py-2">
+                        {s.count}
+                        {s.open && <span className="text-xs text-muted"> · sedang mengerjakan</span>}
+                      </td>
+                      <td className="px-3 py-2 text-muted">{s.last ? dateTime.format(s.last) : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+        <div className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-bold">Pengaturan</h2>
+            <AssessmentSettingsForm
+              items={items.filter((i) => i.subject === a.subject)}
+              value={{
+                id: a.id,
+                title: a.title,
+                syllabusItemId: a.syllabusItemId ?? "",
+                durationMinutes: a.durationMinutes,
+                maxAttempts: a.maxAttempts,
+                shuffle: a.shuffle,
+                showReview: a.showReview,
+              }}
+            />
+          </Card>
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-bold">Tambah soal acak</h2>
+            <AddQuestionsForm assessmentId={a.id} categories={cats.map((c) => ({ category: c.category, count: c._count }))} />
+          </Card>
+        </div>
+      </div>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-bold">Soal di {KIND_TEXT[a.kind].toLowerCase()} ini · {a.questions.length}</h2>
+        <ol className="flex flex-col divide-y divide-line">
+          {a.questions.map((aq, i) => (
+            <li key={aq.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+              <span className="flex min-w-0 flex-col">
+                <span className="text-xs font-bold text-muted">
+                  {i + 1}. {aq.question.category}
+                  {!aq.question.active && " · nonaktif di bank soal"}
+                  {asOptions(aq.question.options).length === 0 && " · essay"}
+                </span>
+                <span className="line-clamp-2">{aq.question.text}</span>
+              </span>
+              <form action={removeAssessmentQuestion}>
+                <input type="hidden" name="id" value={aq.id} />
+                <button className="min-h-11 shrink-0 text-sm font-semibold text-danger-600 underline">Hapus</button>
+              </form>
+            </li>
+          ))}
+        </ol>
+      </Card>
+    </AppShell>
+  );
+}

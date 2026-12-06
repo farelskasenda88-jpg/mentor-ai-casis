@@ -8,9 +8,9 @@ SMA Taruna Nusantara, Satpam, dan program lain. Versi 1: aplikasi web + PWA.
 | Bagian | Isi | Status |
 | --- | --- | --- |
 | Kepala | Kerangka aplikasi, login 4 peran, pendaftaran, persetujuan orang tua/wali | Selesai |
-| Otak | Database paket, kelas, jadwal; aturan buka konten dari tanggal mulai (WITA) | Berikutnya |
-| Mata | Tampilan siswa sesuai mockup, PWA | Belum |
-| Tangan | Kuis/try out bernilai otomatis, rekap nilai, panel admin & pelatih | Belum |
+| Otak | Database paket, kelas, jadwal; aturan buka konten dari tanggal mulai (WITA) | Selesai |
+| Mata | Tampilan siswa sesuai mockup, PWA | Selesai |
+| Tangan | Kuis/try out bernilai otomatis, bank soal, bahan belajar, rekap nilai, panel admin & pelatih | Selesai |
 | Kaki | Docker di VPS, domain mentoraicasis.com, HTTPS, cadangan data | Berkas Docker sudah ada |
 
 ## Menjalankan di komputer pengembang
@@ -62,3 +62,28 @@ Aplikasi berjalan di port 3000 lokal VPS. Pasang reverse proxy HTTPS (mis. Caddy
   tanggal mulai siswa. Materi/kuis/try out sebuah pertemuan terbuka mulai tanggal pertemuannya (WITA) sampai akses paket berakhir.
 - Seed membuat 12 paket Polri (online, hybrid, tatap muka × 1/3/6/12 bulan) dengan harga yang dikunci 6 Des 2026 termasuk harga perintis (`src/lib/paket.ts`), kelas "Polri Angkatan Uji Coba" (mulai 4 Jan 2027), dan silabus Polri bila belum ada.
 - Siswa dummy untuk uji coba: `DUMMY_PASSWORD=... npm run db:dummy` (tidak dijalankan otomatis).
+
+## Tangan: kuis, try out, bank soal, bahan belajar, nilai (langkah 4)
+
+Menu baru di Panel Admin → Program: **Bahan belajar**, **Bank soal**, **Kuis & try out**, **Rekap nilai & penempatan**.
+Pelatih membuka menu yang sama untuk program kelas yang dipegangnya (admin memilih pelatih di halaman kelas).
+
+- **Bank soal**: impor file Excel (.xlsx) atau CSV dengan template lama Mentor AI (kolom JenisGuruID, Tipe,
+  Pertanyaan, NamaFileGambar, Opsi A–E, Gambar A–E, Jawaban, Pembahasan, Bobot; varian baru: LinkVideo, Poin A–E).
+  Gambar diunggah bersama file dan dicocokkan dengan nama file. Soal yang gambarnya belum ada atau opsinya masih
+  "UBAH" disimpan nonaktif. Impor ulang file yang sama memperbarui soal, tidak membuat soal ganda.
+  Jenis soal: PG, PG kompleks ("A dan C"), berpoin (kepribadian/TKP), essay (dinilai pelatih).
+- **Kuis & try out**: berisi soal acak dari bank soal. Bila ditautkan ke materi silabus, terbuka otomatis pada tanggal
+  pertemuan terakhir materi itu (WITA) sampai akses paket berakhir; tanpa tautan = latihan bebas. Batas waktu dan nilai
+  dihitung di server; jawaban tersimpan otomatis; kunci jawaban tidak pernah dikirim ke HP siswa sebelum selesai.
+- **Nilai**: 0–100 (poin / poin maksimal). Rekap per siswa, rata-rata try out, titik lemah per kategori soal, nilai
+  tes di luar aplikasi (mis. kesamaptaan) yang diinput pelatih.
+- **Penempatan Kelas A/B**: sistem MENGUSULKAN dari rata-rata try out penempatan bulan 1 (≥ ambang program, bawaan 61
+  → A, di bawahnya → B); admin menekan tombol "Tetapkan" (keputusan pemilik, 6 Des 2026).
+- **Bahan belajar**: PDF/gambar (maks. 4 MB) atau tautan video YouTube/Drive per materi silabus; terbuka bersama
+  pertemuannya. File disimpan privat (Vercel Blob privat di Vercel, folder `UPLOAD_DIR` di VPS) dan hanya bisa
+  dibuka lewat `/berkas/[id]` setelah hak akses diperiksa.
+- Siswa: menu **Kuis & nilai**; layar mengerjakan bergaya CAT (nomor soal, tanda ragu-ragu, waktu mundur).
+- Wali: melihat rekap nilai anak bila persetujuan aktif.
+- Data dummy (`npm run db:dummy`) kini juga membuat pelatih dummy, 27 soal contoh buatan, 5 kuis/try out contoh, dan
+  Siswa Dummy 5 yang sudah punya nilai penempatan.

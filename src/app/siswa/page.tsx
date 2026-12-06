@@ -16,6 +16,7 @@ import {
   studyProgress,
 } from "@/lib/siswa";
 import { isReady, loadPrimarySchedule } from "@/lib/siswa-db";
+import { listStudentAssessments } from "@/lib/kuis-db";
 import { Logo, Notice } from "@/components/ui";
 import { Icon, SessionRow, SiswaShell } from "@/components/siswa-shell";
 import { InstallApp } from "@/components/pwa";
@@ -31,6 +32,12 @@ export default async function BerandaSiswa() {
   const todays = ready ? s.sessions.filter((x) => x.date?.getTime() === today.getTime()) : [];
   const upcoming = ready ? s.sessions.find((x) => x.date && x.date > today) : undefined;
   const tryout = ready && !progress!.ended ? nextTryout(s.sessions, today) : null;
+  const openQuizzes =
+    ready && !progress!.ended
+      ? (await listStudentAssessments(user.id, s)).filter(
+          (a) => a.availability.state === "terbuka" && (a.inProgressId || a.attemptsUsed === 0),
+        )
+      : [];
 
   const header = (
     <header className="flex flex-col gap-3.5 bg-navy-900 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-5 text-white">
@@ -160,6 +167,21 @@ export default async function BerandaSiswa() {
             </p>
           )}
         </>
+      )}
+
+      {openQuizzes.length > 0 && (
+        <Link
+          href="/siswa/nilai"
+          className="flex items-center gap-3.5 rounded-2xl border border-gold-400 bg-white px-4 py-3.5"
+        >
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-warn-50 text-xl font-extrabold text-warn-800">
+            {openQuizzes.length}
+          </div>
+          <div className="flex grow flex-col gap-0.5">
+            <strong className="text-sm">Kuis & try out menunggu dikerjakan</strong>
+            <span className="text-xs text-muted">{openQuizzes.slice(0, 2).map((a) => a.title).join(" · ")}</span>
+          </div>
+        </Link>
       )}
 
       <InstallApp />

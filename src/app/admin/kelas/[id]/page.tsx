@@ -18,6 +18,7 @@ import {
 } from "@/lib/jadwal";
 import { loadSyllabus } from "@/lib/jadwal-db";
 import { deleteClassSlot } from "@/app/actions/otak";
+import { setClassCoaches } from "@/app/actions/nilai";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
 import { ClassStartForm, SlotForm } from "../../otak-forms";
@@ -42,10 +43,17 @@ export default async function KelasPage({
     include: {
       program: { include: { packages: { where: { active: true }, orderBy: [{ deliveryMode: "asc" }, { durationMonths: "asc" }] } } },
       slots: { orderBy: [{ weekday: "asc" }, { startTime: "asc" }] },
+      coaches: { select: { id: true } },
       _count: { select: { enrollments: true } },
     },
   });
   if (!cls) notFound();
+  const pelatih = await db.user.findMany({
+    where: { role: "PELATIH", status: "AKTIF" },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+  const coachIds = new Set(cls.coaches.map((c) => c.id));
 
   // ---- pratinjau ----
   const level: Level = sp.tingkat === "B" ? "B" : sp.tingkat === "C" ? "C" : "A";
@@ -88,6 +96,34 @@ export default async function KelasPage({
           {cls._count.enrollments} siswa
         </p>
       </div>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-bold">Pelatih kelas ini</h2>
+        <p className="text-xs text-muted">
+          Pelatih yang dicentang bisa melihat nilai siswa kelas ini, mengisi nilai jasmani, menilai essay, dan mengunggah
+          bahan belajar program {cls.program.name}.
+        </p>
+        {pelatih.length === 0 ? (
+          <p className="text-sm text-muted">Belum ada akun pelatih aktif. Tambahkan di Panel admin.</p>
+        ) : (
+          <form action={setClassCoaches} className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <input type="hidden" name="classGroupId" value={cls.id} />
+            {pelatih.map((p) => (
+              <label key={p.id} className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="coachIds"
+                  value={p.id}
+                  defaultChecked={coachIds.has(p.id)}
+                  className="size-5 accent-brand-600"
+                />
+                {p.name}
+              </label>
+            ))}
+            <button className="h-11 rounded-xl border border-[#c9d2e3] bg-white px-4 text-sm font-semibold">Simpan</button>
+          </form>
+        )}
+      </Card>
 
       {cls.mode === "ANGKATAN" && (
         <Card>

@@ -4,6 +4,12 @@ import type { NextConfig } from "next";
 // bergantung pada sesi login, jadi dirender per permintaan (lebih sederhana dan aman).
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    serverActions: {
+      // Unggah PDF materi / file bank soal + gambar. Vercel menolak kiriman > 4,5 MB.
+      bodySizeLimit: "4.5mb",
+    },
+  },
   // Service worker PWA: jangan di-cache browser supaya pembaruan langsung terpakai.
   async headers() {
     return [
