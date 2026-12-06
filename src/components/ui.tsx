@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ComponentProps, ReactNode } from "react";
+import { PasswordInput } from "./password-input";
 
 export function Logo({ size = 40 }: { size?: number }) {
   return (
@@ -42,13 +43,24 @@ export function Field({ label, name, errors, hint, tone = "light", className, ..
       <label htmlFor={id} className={`text-sm font-semibold ${tone === "dark" ? "text-[#dce3f0]" : ""}`}>
         {label}
       </label>
-      <input
-        id={id}
-        name={name}
-        aria-invalid={errors?.length ? true : undefined}
-        className={`h-12 rounded-xl border px-3.5 text-base outline-none transition ${input} ${className ?? ""}`}
-        {...rest}
-      />
+      {rest.type === "password" ? (
+        <PasswordInput
+          id={id}
+          name={name}
+          tone={tone}
+          aria-invalid={errors?.length ? true : undefined}
+          className={`h-12 rounded-xl border px-3.5 text-base outline-none transition ${input} ${className ?? ""}`}
+          {...withoutType(rest)}
+        />
+      ) : (
+        <input
+          id={id}
+          name={name}
+          aria-invalid={errors?.length ? true : undefined}
+          className={`h-12 rounded-xl border px-3.5 text-base outline-none transition ${input} ${className ?? ""}`}
+          {...rest}
+        />
+      )}
       {hint && !errors?.length && (
         <p className={`text-xs ${tone === "dark" ? "text-[#8a96ad]" : "text-muted"}`}>{hint}</p>
       )}
@@ -96,4 +108,10 @@ export function Notice({
     danger: "border-[#f3b8c1] bg-danger-50 text-danger-600",
   }[tone];
   return <div className={`rounded-xl border px-3.5 py-3 text-sm leading-relaxed ${styles}`}>{children}</div>;
+}
+
+function withoutType(props: ComponentProps<"input">) {
+  const { type: _type, ...rest } = props;
+  void _type;
+  return rest;
 }
