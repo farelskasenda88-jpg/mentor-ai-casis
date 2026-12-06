@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { normalizePhone } from "../src/lib/phone";
 import { DEFAULT_WEEKLY_SLOTS, accessUntil, todayDate } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
+import { seedSimulasiGuru } from "./seed-simulasi-guru";
 import { DELIVERY_LABEL, PERINTIS, POLRI_PRICES } from "../src/lib/paket";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -274,6 +275,7 @@ async function seedPolriTrial() {
 main()
   .then(seedRubiAdmins)
   .then(seedTestAccounts)
+  .then(() => seedSimulasiGuru(db))
   .catch((e) => {
     console.error(e);
     process.exit(1);
