@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logActivity } from "@/lib/aktivitas";
 import { canManageProgram } from "@/lib/akses";
 import { isHttpsUrl } from "@/lib/materi";
 import { MAX_FILE_BYTES, deleteFile, putFile, sniffType, storageReady } from "@/lib/storage";
@@ -72,6 +73,7 @@ export async function addMaterial(_prev: FormState, formData: FormData): Promise
       data: { programId: item.programId, syllabusItemId, title, kind, url, position, createdById: user.id },
     });
   }
+  await logActivity(user, "materi.tambah", `Menambah bahan belajar "${title}" (${item.program.name})`);
   revalidatePath(`/admin/program/${item.program.slug}/materi`);
   return { ok: true, message: "Bahan belajar ditambahkan. Siswa melihatnya saat pertemuan ini terbuka." };
 }
@@ -82,6 +84,7 @@ export async function deleteMaterial(formData: FormData): Promise<void> {
   const m = await db.material.findUnique({ where: { id }, include: { program: true, file: true } });
   if (!m || !(await canManageProgram(user, m.programId))) return;
   await db.material.delete({ where: { id } });
+  await logActivity(user, "materi.hapus", `Menghapus bahan belajar "${m.title}" (${m.program.name})`);
   if (m.file) {
     const stillUsed = await db.material.count({ where: { fileId: m.file.id } });
     if (!stillUsed) {

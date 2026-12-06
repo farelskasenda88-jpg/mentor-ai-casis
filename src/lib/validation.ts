@@ -76,8 +76,7 @@ export const NewPasswordSchema = z.object({ password });
 export const StaffSchema = z.object({
   name,
   phone,
-  role: z.enum(["PELATIH", "ADMIN"]),
-  password,
+  role: z.enum(["PELATIH", "ADMIN"], { error: "Pilih peran." }),
 });
 
 export type FieldErrors = Record<string, string[] | undefined>;

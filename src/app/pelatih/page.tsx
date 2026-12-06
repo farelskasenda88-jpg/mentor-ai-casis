@@ -6,7 +6,7 @@ import { formatDateId } from "@/lib/date";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Pelatih" };
+export const metadata: Metadata = { title: "Guru" };
 
 export default async function PelatihPage() {
   const user = await requireRole("PELATIH");

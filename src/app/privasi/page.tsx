@@ -29,7 +29,7 @@ export default function PrivasiPage() {
           </p>
           <h2 className="font-bold">Siapa yang bisa melihat</h2>
           <p>
-            Siswa melihat datanya sendiri. Wali melihat data anaknya. Pelatih melihat data siswa di kelas yang
+            Siswa melihat datanya sendiri. Wali melihat data anaknya. Guru melihat data siswa di kelas yang
             diajarnya. Admin Rumah Binlat mengelola seluruh data.
           </p>
           <h2 className="font-bold">Hak Anda</h2>

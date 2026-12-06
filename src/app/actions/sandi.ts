@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logActivity } from "@/lib/aktivitas";
+import { canManageStaff } from "@/lib/peran";
 import { BCRYPT_COST } from "@/lib/password";
 import { createSession, deleteAllSessionsFor } from "@/lib/session";
 import { findPasswordReset, issuePasswordReset, resetWhatsappUrl, RESET_HOURS } from "@/lib/atur-sandi";
@@ -12,7 +14,7 @@ import { formatPhone, normalizePhone } from "@/lib/phone";
 import { hashToken } from "@/lib/tokens";
 import { fieldErrors, NewPasswordSchema, type FormState } from "@/lib/validation";
 
-const ROLE_TEXT = { SISWA: "siswa", WALI: "orang tua/wali", PELATIH: "pelatih", ADMIN: "admin" } as const;
+const ROLE_TEXT = { SISWA: "siswa", WALI: "orang tua/wali", PELATIH: "guru", ADMIN: "admin", SUPERADMIN: "super admin" } as const;
 
 export type ResetLinkState =
   | (NonNullable<FormState> & { url?: string; waUrl?: string; who?: string })
@@ -31,10 +33,14 @@ export async function createResetLink(_prev: ResetLinkState, formData: FormData)
   if (target.id === admin.id) {
     return { message: "Untuk akun Anda sendiri, pakai menu Ganti kata sandi (setelah masuk)." };
   }
+  if ((target.role === "ADMIN" || target.role === "SUPERADMIN") && !canManageStaff(admin, target)) {
+    return { message: "Tautan atur ulang sandi untuk akun admin hanya bisa dibuat oleh Super Admin." };
+  }
   if (target.status === "NONAKTIF") {
     return { message: "Akun ini nonaktif. Aktifkan dulu akunnya sebelum membuat tautan." };
   }
   const url = await issuePasswordReset(target.id, admin.id);
+  await logActivity(admin, "sandi.tautan", `Membuat tautan atur ulang sandi untuk ${target.name} (${ROLE_TEXT[target.role]})`);
   return {
     ok: true,
     url,

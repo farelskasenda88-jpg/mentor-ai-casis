@@ -124,7 +124,7 @@ export default async function MateriDetail({ params }: { params: Promise<{ key: 
               ))}
             </Card>
           ) : (
-            <Notice tone="info">Bahan belajar (modul PDF dan video) untuk pertemuan ini belum diunggah pelatih.</Notice>
+            <Notice tone="info">Bahan belajar (modul PDF dan video) untuk pertemuan ini belum diunggah guru.</Notice>
           )}
           {quizzes.map((a) => (
             <Link

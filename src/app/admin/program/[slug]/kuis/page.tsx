@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { isAdminRole, requireRole } from "@/lib/auth";
 import { loadProgramForStaff } from "@/lib/akses";
 import { SUBJECT_LABEL } from "@/lib/jadwal";
 import { KIND_TEXT, itemOptions } from "@/lib/staf-db";
@@ -38,7 +38,7 @@ export default async function KuisAdminPage({ params }: { params: Promise<{ slug
 
   return (
     <AppShell user={user} wide>
-      <ProgramNav slug={program.slug} name={program.name} active="kuis" isAdmin={user.role === "ADMIN"} />
+      <ProgramNav slug={program.slug} name={program.name} active="kuis" isAdmin={isAdminRole(user.role)} />
       <div className="grid gap-4 md:grid-cols-3">
         <div className="flex flex-col gap-3 md:col-span-2">
           <Notice tone="info">

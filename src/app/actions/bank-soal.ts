@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logActivity } from "@/lib/aktivitas";
 import { canManageProgram } from "@/lib/akses";
 import { SUBJECTS } from "@/lib/jadwal";
 import { parseCsv } from "@/lib/silabus";
@@ -143,6 +144,7 @@ export async function importQuestions(_prev: FormState, formData: FormData): Pro
       `${missingImages.size} gambar belum diunggah (${[...missingImages].slice(0, 8).join(", ")}${missingImages.size > 8 ? ", …" : ""}). Soal baru yang membutuhkannya disimpan nonaktif; impor ulang file yang sama bersama gambarnya.`,
     );
   lines.push(...warnings.slice(0, 10));
+  await logActivity(user, "soal.impor", `Mengimpor bank soal ${program.name}: ${created} baru, ${updated} diperbarui`);
   return { ok: true, message: lines.join("\n") };
 }
 
@@ -152,5 +154,6 @@ export async function toggleQuestion(formData: FormData): Promise<void> {
   const q = await db.question.findUnique({ where: { id }, include: { program: true } });
   if (!q || !(await canManageProgram(user, q.programId))) return;
   await db.question.update({ where: { id }, data: { active: !q.active } });
+  await logActivity(user, "soal.status", `${q.active ? "Menonaktifkan" : "Mengaktifkan"} satu soal ${q.program.name}`);
   revalidatePath(`/admin/program/${q.program.slug}/soal`);
 }

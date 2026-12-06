@@ -18,8 +18,9 @@ datasource db {
 enum Role {
   SISWA
   WALI
-  PELATIH
-  ADMIN
+  PELATIH // tampil sebagai "Guru"
+  ADMIN // admin operasional
+  SUPERADMIN // pemilik: semua hak admin + mengelola akun admin
 }
 
 enum AccountStatus {
@@ -57,30 +58,34 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  sessions    Session[]
+  sessions       Session[]
   passwordResets PasswordReset[]
-  enrollments Enrollment[]
-  attempts    Attempt[]
+  enrollments    Enrollment[]
+  attempts       Attempt[]
   // pelatih -> kelas yang dipegang
-  coachedClasses ClassGroup[] @relation("ClassCoaches")
+  coachedClasses ClassGroup[]    @relation("ClassCoaches")
+  activities     ActivityLog[]
   // siswa -> wali (bisa lebih dari satu wali)
-  guardians   GuardianLink[] @relation("StudentLinks")
+  guardians      GuardianLink[]  @relation("StudentLinks")
   // wali -> anak
-  children    GuardianLink[] @relation("GuardianLinks")
+  children       GuardianLink[]  @relation("GuardianLinks")
 
   @@index([role, status])
 }
 
 model Session {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique // hanya hash SHA-256 yang disimpan, bukan token asli
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  userAgent String?
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique // hanya hash SHA-256 yang disimpan, bukan token asli
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  userAgent  String?
+  /// Terakhir aktif (diperbarui paling sering tiap 2 menit) untuk daftar "sedang online".
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 
   @@index([userId])
+  @@index([lastSeenAt])
 }
 
 /// Tautan atur ulang kata sandi sekali pakai, dibuat admin dan dikirim manual (WhatsApp).
@@ -130,16 +135,16 @@ model GuardianLink {
 }
 
 model Program {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  description String?
-  active      Boolean  @default(true)
-  sortOrder   Int      @default(0)
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  description        String?
+  active             Boolean  @default(true)
+  sortOrder          Int      @default(0)
   // Ambang penempatan: rata-rata nilai try out penempatan >= ambang -> Kelas A, di bawahnya -> Kelas B.
-  placementPassScore Int @default(61)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  placementPassScore Int      @default(61)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   enrollments   Enrollment[]
   packages      Package[]
@@ -488,4 +493,20 @@ model ManualScore {
   updatedAt      DateTime     @updatedAt
 
   @@unique([enrollmentId, syllabusItemId])
+}
+
+/// Riwayat aktivitas staf: siapa mengubah apa dan kapan. Hanya ditambah, tidak pernah diubah.
+/// Aktivitas Super Admin hanya terlihat oleh Super Admin.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String // nama saat kejadian (tetap terbaca walau akun dihapus)
+  actorRole Role
+  action    String // kode singkat, mis. "staf.buat"
+  summary   String // kalimat yang dibaca manusia
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
 }

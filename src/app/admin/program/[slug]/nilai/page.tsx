@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { isAdminRole, requireRole } from "@/lib/auth";
 import { loadProgramForStaff } from "@/lib/akses";
 import { formatScore } from "@/lib/penilaian";
 import { programSummary, type StudentSummary } from "@/lib/rekap-db";
@@ -24,7 +24,7 @@ export default async function RekapNilaiPage({
   const user = await requireRole("ADMIN", "PELATIH");
   const program = await loadProgramForStaff((await params).slug, user);
   if (!program) notFound();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
   const classes = await db.classGroup.findMany({
     where: { programId: program.id, ...(isAdmin ? {} : { coaches: { some: { id: user.id } } }) },
     orderBy: { name: "asc" },
@@ -44,7 +44,7 @@ export default async function RekapNilaiPage({
           <h2 className="font-bold">Penempatan Kelas A/B</h2>
           <p className="text-sm text-muted">
             Sistem <strong>mengusulkan</strong> tingkat dari rata-rata nilai try out penempatan bulan 1 (akademik,
-            psikotes, dan tes kesamaptaan yang diinput pelatih). Rata-rata ≥ {program.placementPassScore} diusulkan Kelas A,
+            psikotes, dan tes kesamaptaan yang diinput guru). Rata-rata ≥ {program.placementPassScore} diusulkan Kelas A,
             di bawahnya Kelas B. {isAdmin ? "Admin menekan tombol untuk menetapkan" : "Admin yang menetapkan"}; jadwal dan
             penekanan materi siswa langsung menyesuaikan.
           </p>

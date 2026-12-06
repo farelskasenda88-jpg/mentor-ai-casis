@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { isAdminRole, requireRole } from "@/lib/auth";
 import { loadProgramForStaff } from "@/lib/akses";
 import { SUBJECT_LABEL, monthLabel } from "@/lib/jadwal";
 import { formatBytes } from "@/lib/materi";
@@ -44,7 +44,7 @@ export default async function MateriAdminPage({
 
   return (
     <AppShell user={user} wide>
-      <ProgramNav slug={program.slug} name={program.name} active="materi" isAdmin={user.role === "ADMIN"} />
+      <ProgramNav slug={program.slug} name={program.name} active="materi" isAdmin={isAdminRole(user.role)} />
       <Notice tone="info">
         Bahan belajar ditempel ke materi silabus dan <strong>terbuka otomatis</strong> bagi tiap siswa mulai tanggal
         pertemuannya. PDF/gambar maks. 4 MB per file. Video sebaiknya diunggah ke YouTube sebagai &quot;Tidak

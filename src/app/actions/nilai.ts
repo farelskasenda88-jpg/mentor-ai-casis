@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logActivity } from "@/lib/aktivitas";
 import { canSeeEnrollment } from "@/lib/akses";
 import { idsOf, numbersOf, regradeAttempt } from "@/lib/kuis-db";
 import { fieldErrors, type FormState } from "@/lib/validation";
@@ -43,12 +44,13 @@ export async function setManualScore(_prev: FormState, formData: FormData): Prom
   const enrollmentId = String(formData.get("enrollmentId") ?? "");
   const syllabusItemId = String(formData.get("syllabusItemId") ?? "");
   if (!(await canSeeEnrollment(user, enrollmentId))) return { message: "Siswa tidak ditemukan di kelas Anda." };
-  const e = await db.enrollment.findUnique({ where: { id: enrollmentId } });
+  const e = await db.enrollment.findUnique({ where: { id: enrollmentId }, include: { student: { select: { name: true } } } });
   const item = await db.syllabusItem.findFirst({ where: { id: syllabusItemId, programId: e?.programId } });
   if (!e || !item) return { message: "Data tidak ditemukan." };
 
   if (String(formData.get("score") ?? "").trim() === "") {
     await db.manualScore.deleteMany({ where: { enrollmentId, syllabusItemId } });
+    await logActivity(user, "nilai.hapus", `Menghapus nilai "${item.topic}" ${e.student.name}`);
     refreshScores(e.classGroupId);
     return { ok: true, message: "Nilai dihapus." };
   }
@@ -65,6 +67,7 @@ export async function setManualScore(_prev: FormState, formData: FormData): Prom
     update: data,
     create: { ...data, enrollmentId, syllabusItemId },
   });
+  await logActivity(user, "nilai.isi", `Mengisi nilai "${item.topic}" ${e.student.name}: ${parsed.data.score}`);
   refreshScores(e.classGroupId);
   return { ok: true, message: "Tersimpan." };
 }
@@ -92,6 +95,7 @@ export async function gradeEssay(_prev: FormState, formData: FormData): Promise<
     data: { essayPoints: { ...numbersOf(t.essayPoints), [q.id]: n } },
   });
   await regradeAttempt(t.id);
+  await logActivity(user, "nilai.essay", `Menilai jawaban essay (pengerjaan ${t.id.slice(-6)})`);
   refreshScores(t.enrollment.classGroupId);
   return { ok: true, message: "Poin essay disimpan." };
 }
@@ -100,14 +104,15 @@ const PlacementSchema = z.object({ enrollmentId: z.string().min(1), level: z.enu
 
 /** Admin menetapkan Kelas A/B (biasanya mengikuti usulan sistem). Jadwal siswa ikut menyesuaikan. */
 export async function applyPlacement(formData: FormData): Promise<void> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = PlacementSchema.safeParse({ enrollmentId: formData.get("enrollmentId"), level: formData.get("level") });
   if (!parsed.success) return;
   const e = await db.enrollment.update({
     where: { id: parsed.data.enrollmentId },
     data: { level: parsed.data.level, placedAt: new Date() },
-    include: { program: true },
+    include: { program: true, student: { select: { name: true } } },
   });
+  await logActivity(actor, "siswa.tingkat", `Menetapkan ${e.student.name} ke Kelas ${parsed.data.level}`);
   revalidatePath(`/admin/program/${e.program.slug}`);
   revalidatePath(`/admin/program/${e.program.slug}/nilai`);
   refreshScores(e.classGroupId);
@@ -129,7 +134,7 @@ const PassSchema = z.object({
 });
 
 export async function setPassScore(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = PassSchema.safeParse({
     programId: formData.get("programId"),
     placementPassScore: formData.get("placementPassScore"),
@@ -139,13 +144,14 @@ export async function setPassScore(_prev: FormState, formData: FormData): Promis
     where: { id: parsed.data.programId },
     data: { placementPassScore: parsed.data.placementPassScore },
   });
+  await logActivity(actor, "program.ambang", `Mengubah ambang penempatan ${p.name} menjadi ${p.placementPassScore}`);
   revalidatePath(`/admin/program/${p.slug}/nilai`);
   return { ok: true, message: `Ambang penempatan: ${p.placementPassScore}.` };
 }
 
 /** Admin memilih pelatih yang memegang sebuah kelas. */
 export async function setClassCoaches(formData: FormData): Promise<void> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const classGroupId = String(formData.get("classGroupId") ?? "");
   const ids = formData.getAll("coachIds").map(String);
   const coaches = await db.user.findMany({ where: { id: { in: ids }, role: "PELATIH" }, select: { id: true } });
@@ -154,6 +160,7 @@ export async function setClassCoaches(formData: FormData): Promise<void> {
     data: { coaches: { set: coaches.map((c) => ({ id: c.id })) } },
     include: { program: true },
   });
+  await logActivity(actor, "kelas.guru", `Mengatur guru kelas ${cls.name} (${coaches.length} guru)`);
   revalidatePath(`/admin/kelas/${cls.id}`);
   revalidatePath("/pelatih");
 }

@@ -8,6 +8,8 @@ const SESSION_DAYS = 30;
 // Perpanjang sesi otomatis bila sisa umurnya kurang dari ini.
 const REFRESH_WHEN_LESS_THAN_DAYS = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
+// "Terakhir aktif" dicatat paling sering tiap 2 menit agar database tidak sibuk.
+const SEEN_THROTTLE_MS = 2 * 60 * 1000;
 
 function cookieOptions(expires: Date) {
   return {
@@ -45,10 +47,15 @@ export async function readSession() {
   if (!session || session.expiresAt.getTime() < Date.now()) return null;
 
   // Sesi digeser maju di database; cookie mengikuti saat Server Action berikutnya.
-  if (session.expiresAt.getTime() - Date.now() < REFRESH_WHEN_LESS_THAN_DAYS * DAY_MS) {
+  const extend = session.expiresAt.getTime() - Date.now() < REFRESH_WHEN_LESS_THAN_DAYS * DAY_MS;
+  const seen = Date.now() - session.lastSeenAt.getTime() > SEEN_THROTTLE_MS;
+  if (extend || seen) {
     await db.session.update({
       where: { id: session.id },
-      data: { expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS) },
+      data: {
+        lastSeenAt: new Date(),
+        ...(extend ? { expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS) } : {}),
+      },
     });
   }
   return session;

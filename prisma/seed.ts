@@ -49,7 +49,7 @@ async function main() {
   // Setelah itu nomor/akun admin diatur dari Panel Admin, bukan dari variabel SEED_ADMIN_*.
   // Ini mencegah nomor lama (mis. nomor pribadi yang sudah diganti di Panel Admin)
   // dibuat ulang atau diaktifkan kembali setiap kali aplikasi di-deploy.
-  const adminCount = await db.user.count({ where: { role: "ADMIN" } });
+  const adminCount = await db.user.count({ where: { role: { in: ["ADMIN", "SUPERADMIN"] } } });
   if (adminCount > 0) {
     console.log("Admin sudah ada, seed admin dilewati (atur akun admin dari Panel Admin).");
     return;
@@ -63,11 +63,12 @@ async function main() {
     data: {
       name: SEED_ADMIN_NAME || "Admin Rumah Binlat",
       phone,
-      role: "ADMIN",
+      // Admin pertama = pemilik = Super Admin.
+      role: "SUPERADMIN",
       passwordHash: await bcrypt.hash(SEED_ADMIN_PASSWORD, 12),
     },
   });
-  console.log("Admin pertama dibuat.");
+  console.log("Admin pertama (Super Admin) dibuat.");
 }
 
 /**
@@ -88,7 +89,7 @@ async function recoverAdmin() {
     return;
   }
   const admin = await db.user.findUnique({ where: { phone } });
-  if (!admin || admin.role !== "ADMIN") {
+  if (!admin || (admin.role !== "ADMIN" && admin.role !== "SUPERADMIN")) {
     console.log("Pemulihan admin dilewati: nomor itu bukan akun admin.");
     return;
   }

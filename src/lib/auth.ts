@@ -33,18 +33,27 @@ export function homePathFor(user: Pick<CurrentUser, "role" | "status">): string 
     case "PELATIH":
       return "/pelatih";
     case "ADMIN":
+    case "SUPERADMIN":
       return "/admin";
   }
+}
+
+/** Admin operasional atau Super Admin (pemilik). */
+export function isAdminRole(role: Role): boolean {
+  return role === "ADMIN" || role === "SUPERADMIN";
 }
 
 /**
  * Wajib login dengan salah satu peran yang diizinkan, dan akun harus aktif.
  * Dipakai di setiap layout/halaman terlindungi DAN di setiap Server Action.
+ * Super Admin (pemilik) boleh masuk ke semua yang boleh untuk ADMIN;
+ * requireRole("SUPERADMIN") hanya untuk pemilik (mis. mengelola akun admin).
  */
 export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/masuk");
-  if (!roles.includes(user.role)) redirect(homePathFor(user));
+  const allowed = roles.includes(user.role) || (user.role === "SUPERADMIN" && roles.includes("ADMIN"));
+  if (!allowed) redirect(homePathFor(user));
   if (user.status !== "AKTIF") redirect(homePathFor(user));
   return user;
 }

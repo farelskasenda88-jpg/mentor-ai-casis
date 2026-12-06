@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { Logo } from "./ui";
-
-const ROLE_LABEL = { SISWA: "Siswa", WALI: "Orang tua / wali", PELATIH: "Pelatih", ADMIN: "Admin" } as const;
+import { ROLE_LABEL } from "@/lib/peran";
 
 export function AppShell({
   user,
