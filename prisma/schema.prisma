@@ -380,26 +380,28 @@ enum QuestionType {
 
 /// Satu soal di bank soal program.
 model Question {
-  id          String       @id @default(cuid())
-  programId   String
-  program     Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
-  subject     Subject
-  category    String // mis. "Kecerdasan", "Kepribadian", "Pengetahuan Umum"
-  type        QuestionType
-  text        String
-  imageId     String? // StoredFile (scope SOAL)
+  id            String       @id @default(cuid())
+  programId     String
+  program       Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  subject       Subject
+  category      String // mis. "Kecerdasan", "Kepribadian", "Pengetahuan Umum"
+  type          QuestionType
+  text          String
+  imageId       String? // StoredFile (scope SOAL)
   /// [{ label: "A", text: "...", imageId?: string, points?: number }]
-  options     Json         @default("[]")
+  options       Json         @default("[]")
   /// PG: "C"; PG_KOMPLEKS: "A,C"; ESSAY: contoh jawaban; POIN: kosong
-  answer      String?
-  explanation String?
-  videoUrl    String?
-  weight      Int          @default(1)
-  active      Boolean      @default(true)
-  source      String? // nama file impor
-  fingerprint String // pencegah soal ganda saat impor ulang
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  answer        String?
+  explanation   String?
+  videoUrl      String?
+  weight        Int          @default(1)
+  active        Boolean      @default(true)
+  /// Nama file gambar yang dirujuk file impor tetapi belum diunggah. Selama tidak kosong, soal tidak bisa diaktifkan.
+  missingImages String[]     @default([])
+  source        String? // nama file impor
+  fingerprint   String // pencegah soal ganda saat impor ulang
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   assessments AssessmentQuestion[]
 

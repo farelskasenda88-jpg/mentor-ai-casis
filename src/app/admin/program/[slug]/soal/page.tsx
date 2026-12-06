@@ -7,16 +7,15 @@ import { isAdminRole, requireRole } from "@/lib/auth";
 import { loadProgramForStaff } from "@/lib/akses";
 import { SUBJECTS, SUBJECT_LABEL, type Subject } from "@/lib/jadwal";
 import { asOptions } from "@/lib/kuis-db";
-import { toggleQuestion } from "@/app/actions/bank-soal";
 import { AppShell } from "@/components/app-shell";
 import { ProgramNav } from "@/components/program-nav";
 import { Card, Notice } from "@/components/ui";
-import { QuestionImportForm } from "../../../tangan-forms";
+import { QuestionBulkForm, QuestionImportForm, QuestionManualForm } from "../../../tangan-forms";
 
 export const metadata: Metadata = { title: "Bank soal" };
 
 const TYPE_LABEL = { PG: "PG", PG_KOMPLEKS: "PG kompleks", POIN: "Berpoin", ESSAY: "Essay" } as const;
-const PER_PAGE = 40;
+const PER_PAGE = 50;
 
 export default async function BankSoalPage({
   params,
@@ -37,7 +36,8 @@ export default async function BankSoalPage({
     orderBy: [{ subject: "asc" }, { category: "asc" }],
   });
   const subject = SUBJECTS.find((s) => s === sp.bidang?.toUpperCase()) as Subject | undefined;
-  const status = sp.status === "nonaktif" ? false : sp.status === "semua" ? undefined : true;
+  // Bawaan: tampilkan semua soal (aktif dan nonaktif) supaya soal nonaktif mudah ditemukan lalu diaktifkan.
+  const status = sp.status === "nonaktif" ? false : sp.status === "aktif" ? true : undefined;
   const page = Math.max(1, Number(sp.hal) || 1);
   const where: Prisma.QuestionWhereInput = {
     programId: program.id,
@@ -102,7 +102,7 @@ export default async function BankSoalPage({
                       <td className="px-4 py-2.5">{SUBJECT_LABEL[g.subject]}</td>
                       <td className="px-4 py-2.5 font-semibold">
                         <Link
-                          href={qs({ bidang: g.subject.toLowerCase(), kategori: g.category, hal: undefined, status: "semua" })}
+                          href={qs({ bidang: g.subject.toLowerCase(), kategori: g.category, hal: undefined, status: undefined })}
                           className="text-brand-600 underline"
                         >
                           {g.category}
@@ -130,6 +130,16 @@ export default async function BankSoalPage({
         </Card>
       </div>
 
+      <details id="tambah-manual" className="rounded-2xl border border-line bg-white p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
+          <span className="font-bold">Tambah soal satu per satu (tanpa Excel)</span>
+          <span className="text-xs text-muted">Klik untuk membuka formulir</span>
+        </summary>
+        <div className="pt-3">
+          <QuestionManualForm programId={program.id} categories={[...new Set(stats.map((s) => s.category))]} />
+        </div>
+      </details>
+
       <Card className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-bold">
@@ -137,11 +147,11 @@ export default async function BankSoalPage({
             {sp.kategori && ` · ${sp.kategori}`}
           </h2>
           <div className="flex gap-3 text-sm">
-            {(["aktif", "nonaktif", "semua"] as const).map((s) => (
+            {(["semua", "aktif", "nonaktif"] as const).map((s) => (
               <Link
                 key={s}
-                href={qs({ status: s === "aktif" ? undefined : s, hal: undefined })}
-                className={`font-semibold ${(sp.status ?? "aktif") === s ? "text-ink" : "text-brand-600 underline"}`}
+                href={qs({ status: s === "semua" ? undefined : s, hal: undefined })}
+                className={`font-semibold ${(sp.status ?? "semua") === s ? "text-ink" : "text-brand-600 underline"}`}
               >
                 {s[0].toUpperCase() + s.slice(1)}
               </Link>
@@ -169,28 +179,39 @@ export default async function BankSoalPage({
         {questions.length === 0 ? (
           <p className="text-sm text-muted">Tidak ada soal.</p>
         ) : (
-          <ol className="flex flex-col divide-y divide-line">
+          <QuestionBulkForm count={questions.length}>
+            <ol className="flex flex-col divide-y divide-line">
             {questions.map((q, i) => {
               const options = asOptions(q.options);
               const hasImage = !!q.imageId || options.some((o) => o.imageId);
               return (
-                <li key={q.id} className="flex flex-col gap-1.5 py-3 text-sm">
+                <li key={q.id} className="flex gap-3 py-3 text-sm">
+                  <input
+                    type="checkbox"
+                    name="ids"
+                    value={q.id}
+                    aria-label={`Pilih soal nomor ${(page - 1) * PER_PAGE + i + 1}`}
+                    className="mt-0.5 size-5 shrink-0 accent-brand-600"
+                  />
+                  <div className="flex min-w-0 grow flex-col gap-1.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <span className="text-xs font-bold text-muted">
                       #{(page - 1) * PER_PAGE + i + 1} · {SUBJECT_LABEL[q.subject]} · {q.category} · {TYPE_LABEL[q.type]} ·
                       bobot {q.weight}
                       {hasImage && " · bergambar"} · dipakai di {q._count.assessments} kuis
                     </span>
-                    <form action={toggleQuestion} className="flex items-center gap-2">
-                      <input type="hidden" name="id" value={q.id} />
-                      <span className={`text-xs font-bold ${q.active ? "text-ok-700" : "text-muted"}`}>
-                        {q.active ? "Aktif" : "Nonaktif"}
-                      </span>
-                      <button className="min-h-11 text-sm font-semibold text-brand-600 underline">
-                        {q.active ? "Nonaktifkan" : "Aktifkan"}
-                      </button>
-                    </form>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${q.active ? "bg-ok-50 text-ok-700" : "bg-surface text-muted"}`}
+                    >
+                      {q.active ? "Aktif" : "Nonaktif"}
+                    </span>
                   </div>
+                  {q.missingImages.length > 0 && (
+                    <p className="rounded-lg bg-warn-50 px-2.5 py-1.5 text-xs font-semibold text-warn-800">
+                      Menunggu gambar: {q.missingImages.join(", ")}. Impor ulang file Excel-nya bersama gambar ini; soal
+                      akan aktif otomatis.
+                    </p>
+                  )}
                   <p className="leading-relaxed whitespace-pre-line">{q.text}</p>
                   {q.imageId && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -211,10 +232,12 @@ export default async function BankSoalPage({
                   )}
                   {q.type === "ESSAY" && q.answer && <p className="text-xs text-muted">Contoh jawaban: {q.answer}</p>}
                   {q.explanation && <p className="text-xs text-muted">Pembahasan: {q.explanation}</p>}
+                  </div>
                 </li>
               );
             })}
-          </ol>
+            </ol>
+          </QuestionBulkForm>
         )}
         {pages > 1 && (
           <nav aria-label="Halaman" className="flex items-center justify-between text-sm">
@@ -239,8 +262,9 @@ export default async function BankSoalPage({
         )}
       </Card>
       <Notice tone="info">
-        Soal yang membutuhkan gambar tetapi gambarnya belum diunggah otomatis disimpan nonaktif, supaya tidak muncul
-        rusak di kuis siswa.
+        Soal yang membutuhkan gambar tetapi gambarnya belum diunggah otomatis disimpan nonaktif dan diberi tanda
+        &quot;Menunggu gambar&quot;, supaya tidak muncul rusak di kuis siswa. Soal itu baru bisa diaktifkan setelah
+        gambarnya diunggah.
       </Notice>
     </AppShell>
   );
