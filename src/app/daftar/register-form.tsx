@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { register } from "@/app/actions/auth";
 import { Button, Card, Field, FieldError, Notice } from "@/components/ui";
+import { DateSelect } from "@/components/date-select";
+
+const THIS_YEAR = new Date().getFullYear();
 
 type Program = { id: string; name: string; description: string | null };
 
@@ -50,14 +53,13 @@ export function RegisterForm({ programs }: { programs: Program[] }) {
           autoComplete="email"
           errors={e?.email}
         />
-        <Field
+        <DateSelect
           label="Tanggal lahir"
           name="birthDate"
-          type="date"
-          value={birthDate}
-          onChange={(ev) => setBirthDate(ev.target.value)}
+          onChange={setBirthDate}
           errors={e?.birthDate}
-          required
+          fromYear={THIS_YEAR - 60}
+          toYear={THIS_YEAR - 10}
         />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="programId" className="text-sm font-semibold">
