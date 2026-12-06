@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { isAdminRole, requireRole } from "@/lib/auth";
 import { canSeeEnrollment } from "@/lib/akses";
 import { SUBJECT_LABEL, monthLabel } from "@/lib/jadwal";
 import { loadEnrollmentSchedule } from "@/lib/jadwal-db";
@@ -16,7 +16,7 @@ import { EssayGradeForm, ManualScoreForm } from "../../tangan-forms";
 
 export const metadata: Metadata = { title: "Nilai siswa" };
 
-const KIND = { KUIS: "Kuis", TRYOUT: "Try out", MANUAL: "Dari pelatih" } as const;
+const KIND = { KUIS: "Kuis", TRYOUT: "Try out", MANUAL: "Dari guru" } as const;
 
 export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enrollmentId: string }> }) {
   const user = await requireRole("ADMIN", "PELATIH");
@@ -27,7 +27,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
     include: { student: { select: { name: true } }, program: true, classGroup: { select: { id: true, name: true } } },
   });
   if (!e) notFound();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
 
   const [recap, placement, schedule, manual, essays] = await Promise.all([
     enrollmentRecap(e.id),
@@ -141,7 +141,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
 
       {manualItems.length > 0 && (
         <Card className="flex flex-col gap-3">
-          <h2 className="font-bold">Nilai tes di luar aplikasi (diisi pelatih)</h2>
+          <h2 className="font-bold">Nilai tes di luar aplikasi (diisi guru)</h2>
           <p className="text-xs text-muted">Skala 0–100. Kosongkan lalu Simpan untuk menghapus nilai.</p>
           <ul className="flex flex-col divide-y divide-line">
             {manualItems.map((i) => (

@@ -63,7 +63,7 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
 
   return (
     <SiswaShell active="nilai" header={header}>
-      {t.needsGrading && <Notice tone="info">Ada jawaban essay yang sedang dinilai pelatih. Nilai bisa berubah.</Notice>}
+      {t.needsGrading && <Notice tone="info">Ada jawaban essay yang sedang dinilai guru. Nilai bisa berubah.</Notice>}
 
       {cats.length > 1 && (
         <Card className="flex flex-col gap-2.5">
@@ -86,7 +86,7 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
       )}
 
       {!a.showReview ? (
-        <Notice tone="info">Kunci jawaban dan pembahasan akan dibuka pelatih setelah semua siswa selesai.</Notice>
+        <Notice tone="info">Kunci jawaban dan pembahasan akan dibuka guru setelah semua siswa selesai.</Notice>
       ) : (
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-extrabold">Pembahasan</h2>
@@ -113,7 +113,7 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
                             : "bg-surface text-muted"
                     }`}
                   >
-                    {r.got == null ? "Dinilai pelatih" : q.type === "POIN" ? `${r.got}/${r.max} poin` : r.correct ? "Benar" : answers[q.id] ? "Salah" : "Kosong"}
+                    {r.got == null ? "Dinilai guru" : q.type === "POIN" ? `${r.got}/${r.max} poin` : r.correct ? "Benar" : answers[q.id] ? "Salah" : "Kosong"}
                   </span>
                 </div>
                 <p className="text-sm leading-relaxed whitespace-pre-line">{q.text}</p>

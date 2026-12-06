@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logActivity } from "@/lib/aktivitas";
 import { canManageProgram } from "@/lib/akses";
 import { SUBJECTS } from "@/lib/jadwal";
 import { GRACE_MS, answersOf, finalizeAttempt, idsOf, startAttempt } from "@/lib/kuis-db";
@@ -96,6 +97,7 @@ export async function createAssessment(_prev: FormState, formData: FormData): Pr
       questions: { create: ids.map((questionId, i) => ({ questionId, position: i + 1 })) },
     },
   });
+  await logActivity(user, "kuis.buat", `Membuat ${data.kind === "TRYOUT" ? "try out" : "kuis"} "${data.title}" (${ids.length} soal)`);
   refreshProgram(program.slug);
   redirect(`/admin/kuis/${a.id}?baru=${ids.length}`);
 }
@@ -131,6 +133,7 @@ export async function addRandomQuestions(_prev: FormState, formData: FormData): 
   await db.assessmentQuestion.createMany({
     data: ids.map((questionId, i) => ({ assessmentId: a.id, questionId, position: start + i + 1 })),
   });
+  await logActivity(user, "kuis.soal", `Menambah ${ids.length} soal ke "${a.title}"`);
   refreshProgram(a.program.slug, a.id);
   return {
     ok: true,
@@ -144,6 +147,7 @@ export async function removeAssessmentQuestion(formData: FormData): Promise<void
   const aq = await db.assessmentQuestion.findUnique({ where: { id }, include: { assessment: { include: { program: true } } } });
   if (!aq || !(await canManageProgram(user, aq.assessment.programId))) return;
   await db.assessmentQuestion.delete({ where: { id } });
+  await logActivity(user, "kuis.soal-hapus", `Mengeluarkan satu soal dari "${aq.assessment.title}"`);
   refreshProgram(aq.assessment.program.slug, aq.assessmentId);
 }
 
@@ -176,6 +180,7 @@ export async function updateAssessment(_prev: FormState, formData: FormData): Pr
     if (!item) return { errors: { syllabusItemId: ["Materi tidak ditemukan di program ini."] } };
   }
   await db.assessment.update({ where: { id: a.id }, data: { ...data, shuffle: !!shuffle, showReview: !!showReview } });
+  await logActivity(user, "kuis.ubah", `Mengubah pengaturan "${data.title}"`);
   refreshProgram(a.program.slug, a.id);
   return { ok: true, message: "Pengaturan disimpan." };
 }
@@ -186,6 +191,7 @@ export async function toggleAssessment(formData: FormData): Promise<void> {
   const a = await db.assessment.findUnique({ where: { id }, include: { program: true } });
   if (!a || !(await canManageProgram(user, a.programId))) return;
   await db.assessment.update({ where: { id }, data: { active: !a.active } });
+  await logActivity(user, "kuis.status", `${a.active ? "Menutup" : "Membuka"} "${a.title}"`);
   refreshProgram(a.program.slug, a.id);
 }
 

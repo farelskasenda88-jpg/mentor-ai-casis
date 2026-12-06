@@ -55,3 +55,15 @@ export function formatDateId(d: Date): string {
     year: "numeric",
   }).format(d);
 }
+
+/** Tanggal + jam sebuah kejadian (timestamp) dalam WITA, mis. "6 Des 2026 22.15". */
+export function formatDateTimeWita(d: Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: TIME_ZONE,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+}

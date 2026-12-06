@@ -51,3 +51,16 @@ export function whatsappShareUrl(guardianPhone: string, studentName: string, inv
     `(berlaku 7 hari).`;
   return `https://wa.me/${guardianPhone}?text=${encodeURIComponent(text)}`;
 }
+
+/**
+ * Pesan WhatsApp dari tim ke orang tua untuk meminta persetujuan (tanpa tautan).
+ * Orang tua cukup membalas "SETUJU"; admin lalu mencentang persetujuan di panel admin.
+ */
+export function guardianWhatsappUrl(guardianPhone: string, studentName: string, programs: string) {
+  const text =
+    `Halo Bapak/Ibu, kami dari Rumah Binlat (Mentor AI). ${studentName} mendaftar ` +
+    `${programs ? `program ${programs} ` : ""}di aplikasi belajar Mentor AI. Karena masih di bawah 18 tahun, ` +
+    `kami mohon persetujuan Bapak/Ibu agar ${studentName} bisa belajar dan data belajarnya (nama, nilai, jadwal) ` +
+    `kami simpan untuk keperluan bimbingan. Mohon balas "SETUJU" bila berkenan. Terima kasih.`;
+  return `https://wa.me/${guardianPhone}?text=${encodeURIComponent(text)}`;
+}

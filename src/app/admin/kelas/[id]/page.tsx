@@ -98,13 +98,13 @@ export default async function KelasPage({
       </div>
 
       <Card className="flex flex-col gap-3">
-        <h2 className="font-bold">Pelatih kelas ini</h2>
+        <h2 className="font-bold">Guru kelas ini</h2>
         <p className="text-xs text-muted">
-          Pelatih yang dicentang bisa melihat nilai siswa kelas ini, mengisi nilai jasmani, menilai essay, dan mengunggah
+          Guru yang dicentang bisa melihat nilai siswa kelas ini, mengisi nilai jasmani, menilai essay, dan mengunggah
           bahan belajar program {cls.program.name}.
         </p>
         {pelatih.length === 0 ? (
-          <p className="text-sm text-muted">Belum ada akun pelatih aktif. Tambahkan di Panel admin.</p>
+          <p className="text-sm text-muted">Belum ada akun guru aktif. Tambahkan di Panel admin.</p>
         ) : (
           <form action={setClassCoaches} className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <input type="hidden" name="classGroupId" value={cls.id} />

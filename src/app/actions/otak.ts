@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { logActivity } from "@/lib/aktivitas";
 import { parseDateOnly } from "@/lib/date";
 import { DEFAULT_WEEKLY_SLOTS, SUBJECTS, parseTime } from "@/lib/jadwal";
 import { computeAccessUntil, effectiveStart } from "@/lib/jadwal-db";
@@ -99,7 +100,7 @@ const PackageSchema = z.object({
 });
 
 export async function createPackage(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = PackageSchema.safeParse({
     programId: formData.get("programId"),
     name: formData.get("name"),
@@ -123,16 +124,18 @@ export async function createPackage(_prev: FormState, formData: FormData): Promi
       promoLabel: promoPriceRupiah != null ? "Harga promo" : null,
     },
   });
+  await logActivity(actor, "paket.buat", `Menambah paket ${parsed.data.name} di program ${program.name}`);
   refresh(program.slug);
   return { ok: true, message: "Paket ditambahkan." };
 }
 
 export async function togglePackage(formData: FormData): Promise<void> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const id = String(formData.get("id") ?? "");
   const pkg = await db.package.findUnique({ where: { id }, include: { program: true } });
   if (!pkg) return;
   await db.package.update({ where: { id }, data: { active: !pkg.active } });
+  await logActivity(actor, "paket.status", `${pkg.active ? "Menutup" : "Membuka"} paket ${pkg.name} (${pkg.program.name})`);
   refresh(pkg.program.slug);
 }
 
@@ -164,7 +167,7 @@ const ClassSchema = z
   });
 
 export async function createClassGroup(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = ClassSchema.safeParse({
     programId: formData.get("programId"),
     name: formData.get("name"),
@@ -186,12 +189,13 @@ export async function createClassGroup(_prev: FormState, formData: FormData): Pr
       slots: defaultSlots ? { create: DEFAULT_WEEKLY_SLOTS.map((s) => ({ ...s, level: null })) } : undefined,
     },
   });
+  await logActivity(actor, "kelas.buat", `Menambah kelas ${data.name} di program ${program.name}`);
   refresh(program.slug);
   return { ok: true, message: "Kelas ditambahkan." };
 }
 
 export async function updateClassStart(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = z
     .object({ classGroupId: z.string().min(1), startDate: dateOnly })
     .safeParse({ classGroupId: formData.get("classGroupId"), startDate: formData.get("startDate") });
@@ -200,6 +204,7 @@ export async function updateClassStart(_prev: FormState, formData: FormData): Pr
   if (!cls || cls.mode !== "ANGKATAN") return { message: "Hanya kelas angkatan yang punya tanggal mulai kelas." };
   await db.classGroup.update({ where: { id: cls.id }, data: { startDate: parsed.data.startDate } });
   await syncClassEnrollments(cls.id);
+  await logActivity(actor, "kelas.mulai", `Mengubah tanggal mulai kelas ${cls.name} (${cls.program.name})`);
   refresh(cls.program.slug, cls.id);
   return { ok: true, message: "Tanggal mulai diubah. Jadwal semua siswa di kelas ini ikut bergeser." };
 }
@@ -221,7 +226,7 @@ const SlotSchema = z
   .refine((v) => v.endTime > v.startTime, { path: ["endTime"], message: "Jam selesai harus setelah jam mulai." });
 
 export async function addClassSlots(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = SlotSchema.safeParse({
     classGroupId: formData.get("classGroupId"),
     weekdays: formData.getAll("weekdays"),
@@ -236,16 +241,18 @@ export async function addClassSlots(_prev: FormState, formData: FormData): Promi
   const cls = await db.classGroup.findUnique({ where: { id: classGroupId }, include: { program: true } });
   if (!cls) return { message: "Kelas tidak ditemukan." };
   await db.classSlot.createMany({ data: weekdays.map((w) => ({ ...slot, classGroupId, weekday: Number(w) })) });
+  await logActivity(actor, "kelas.slot", `Menambah ${weekdays.length} jadwal mingguan di kelas ${cls.name}`);
   refresh(cls.program.slug, cls.id);
   return { ok: true, message: `${weekdays.length} slot ditambahkan.` };
 }
 
 export async function deleteClassSlot(formData: FormData): Promise<void> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const id = String(formData.get("id") ?? "");
   const slot = await db.classSlot.findUnique({ where: { id }, include: { classGroup: { include: { program: true } } } });
   if (!slot) return;
   await db.classSlot.delete({ where: { id } });
+  await logActivity(actor, "kelas.slot-hapus", `Menghapus satu jadwal mingguan di kelas ${slot.classGroup.name}`);
   refresh(slot.classGroup.program.slug, slot.classGroupId);
 }
 
@@ -253,7 +260,7 @@ export async function deleteClassSlot(formData: FormData): Promise<void> {
 
 /** Ganti seluruh silabus sebuah program dengan isi file CSV. */
 export async function importSyllabus(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const programId = String(formData.get("programId") ?? "");
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { errors: { file: ["Pilih file CSV silabus."] } };
@@ -274,6 +281,7 @@ export async function importSyllabus(_prev: FormState, formData: FormData): Prom
   ]);
   refresh(program.slug);
   const total = result.rows.reduce((n, r) => n + r.sessions, 0);
+  await logActivity(actor, "silabus.impor", `Mengganti silabus ${program.name} dari file ${file.name.slice(0, 80)}`);
   return { ok: true, message: `Silabus diganti: ${result.rows.length} materi, ${total} pertemuan.` };
 }
 
@@ -288,7 +296,7 @@ const EnrollmentSchema = z.object({
 });
 
 export async function updateEnrollment(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
   const parsed = EnrollmentSchema.safeParse({
     enrollmentId: formData.get("enrollmentId"),
     packageId: formData.get("packageId") ?? "",
@@ -299,7 +307,10 @@ export async function updateEnrollment(_prev: FormState, formData: FormData): Pr
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const { enrollmentId, packageId, classGroupId, level, startDate } = parsed.data;
 
-  const e = await db.enrollment.findUnique({ where: { id: enrollmentId }, include: { program: true } });
+  const e = await db.enrollment.findUnique({
+    where: { id: enrollmentId },
+    include: { program: true, student: { select: { name: true } } },
+  });
   if (!e) return { message: "Data pendaftaran tidak ditemukan." };
   // Paket dan kelas harus milik program yang sama dengan pendaftaran siswa.
   const pkg = packageId ? await db.package.findFirst({ where: { id: packageId, programId: e.programId } }) : null;
@@ -324,6 +335,11 @@ export async function updateEnrollment(_prev: FormState, formData: FormData): Pr
       accessUntil: computeAccessUntil(start, pkg?.durationMonths),
     },
   });
+  await logActivity(
+    actor,
+    "siswa.penempatan",
+    `Mengatur paket/kelas ${e.student.name}: ${pkg?.name ?? "tanpa paket"}, ${cls?.name ?? "tanpa kelas"}, tingkat ${level}`,
+  );
   refresh(e.program.slug);
   return { ok: true, message: "Tersimpan. Jadwal siswa dihitung otomatis." };
 }

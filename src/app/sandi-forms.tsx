@@ -83,7 +83,7 @@ export function ResetLinkForm() {
           id="reset-phone"
           type="tel"
           placeholder="0812 3456 7890"
-          hint="Bisa akun siswa, wali, pelatih, atau admin lain. Pastikan yang meminta memang pemilik nomor ini."
+          hint="Bisa akun siswa, wali, guru, atau admin lain. Pastikan yang meminta memang pemilik nomor ini."
           errors={state?.errors?.phone}
           required
         />

@@ -184,6 +184,23 @@ export default async function BerandaSiswa() {
         </Link>
       )}
 
+      {ready && !progress!.notStarted && (
+        <Link
+          href="/siswa/laporan"
+          className="flex items-center gap-3.5 rounded-2xl border border-line bg-white px-4 py-3.5 transition hover:border-brand-600"
+        >
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Icon>
+              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+            </Icon>
+          </div>
+          <div className="flex grow flex-col gap-0.5">
+            <strong className="text-sm">Laporan belajarku</strong>
+            <span className="text-xs text-muted">Progres minggu ini dan peringkatmu di kelas</span>
+          </div>
+        </Link>
+      )}
+
       <InstallApp />
 
       <div className="flex items-center gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-white">

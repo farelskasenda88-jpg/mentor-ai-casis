@@ -98,8 +98,8 @@ export function RegisterForm({ programs }: { programs: Program[] }) {
         <Card className="flex flex-col gap-4 border-[#f2d27a]">
           <h2 className="text-sm font-bold tracking-wide text-muted">DATA ORANG TUA / WALI</h2>
           <Notice tone="warn">
-            Usia Anda di bawah 18 tahun. Akun baru aktif setelah orang tua atau wali menyetujui lewat tautan
-            yang akan Anda kirim ke HP mereka.
+            Usia Anda di bawah 18 tahun. Tim Rumah Binlat akan menghubungi orang tua atau wali lewat WhatsApp
+            untuk meminta persetujuan. Akun aktif setelah mereka setuju.
           </Notice>
           <Field label="Nama orang tua / wali" name="guardianName" errors={e?.guardianName} required />
           <Field

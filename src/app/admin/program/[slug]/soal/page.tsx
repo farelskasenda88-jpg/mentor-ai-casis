@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { isAdminRole, requireRole } from "@/lib/auth";
 import { loadProgramForStaff } from "@/lib/akses";
 import { SUBJECTS, SUBJECT_LABEL, type Subject } from "@/lib/jadwal";
 import { asOptions } from "@/lib/kuis-db";
@@ -75,7 +75,7 @@ export default async function BankSoalPage({
 
   return (
     <AppShell user={user} wide>
-      <ProgramNav slug={program.slug} name={program.name} active="soal" isAdmin={user.role === "ADMIN"} />
+      <ProgramNav slug={program.slug} name={program.name} active="soal" isAdmin={isAdminRole(user.role)} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white md:col-span-2">

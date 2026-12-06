@@ -10,12 +10,18 @@ import { LockIcon, PageHeader, SUBJECT_COLOR, SiswaShell } from "@/components/si
 
 export const metadata: Metadata = { title: "Kuis & nilai" };
 
-const KIND = { KUIS: "Kuis", TRYOUT: "Try out", MANUAL: "Tes pelatih" } as const;
+const KIND = { KUIS: "Kuis", TRYOUT: "Try out", MANUAL: "Tes dari guru" } as const;
 
 export default async function NilaiSiswa() {
   const user = await requireRole("SISWA");
   const schedule = await loadStudentSchedule(user.id);
-  const header = <PageHeader title="Kuis & nilai" />;
+  const header = (
+    <PageHeader title="Kuis & nilai">
+      <Link href="/siswa/laporan" className="text-sm font-bold text-brand-600">
+        Lihat laporan belajar & peringkatku →
+      </Link>
+    </PageHeader>
+  );
 
   if (!schedule || schedule.missing.length) {
     return (
@@ -103,7 +109,7 @@ export default async function NilaiSiswa() {
                       {SUBJECT_LABEL[r.subject]} · {KIND[r.kind]}
                     </span>
                     <span className="text-sm font-semibold">{r.title}</span>
-                    {r.needsGrading && <span className="text-xs text-warn-800">Essay sedang dinilai pelatih</span>}
+                    {r.needsGrading && <span className="text-xs text-warn-800">Essay sedang dinilai guru</span>}
                   </span>
                   <strong className={`text-lg ${r.score != null && r.score < 61 ? "text-danger-600" : "text-ok-700"}`}>
                     {formatScore(r.score)}
