@@ -35,6 +35,7 @@ async function main() {
   }
   console.log(`Program: ${PROGRAMS.length} siap.`);
   await seedPolriTrial();
+  await recoverAdmin();
 
   const { SEED_ADMIN_NAME, SEED_ADMIN_PHONE, SEED_ADMIN_PASSWORD } = process.env;
   if (!SEED_ADMIN_PHONE || !SEED_ADMIN_PASSWORD) {
@@ -67,6 +68,45 @@ async function main() {
     },
   });
   console.log("Admin pertama dibuat.");
+}
+
+/**
+ * Pemulihan darurat bila SEMUA admin lupa kata sandi (tidak ada admin lain yang bisa membuat tautan).
+ * Isi PULIHKAN_ADMIN_HP (nomor akun admin) dan PULIHKAN_ADMIN_SANDI (sandi baru, min. 10 karakter)
+ * di Vercel, deploy ulang, masuk, lalu HAPUS kedua variabel itu.
+ */
+async function recoverAdmin() {
+  const { PULIHKAN_ADMIN_HP, PULIHKAN_ADMIN_SANDI } = process.env;
+  if (!PULIHKAN_ADMIN_HP && !PULIHKAN_ADMIN_SANDI) return;
+  const phone = normalizePhone(PULIHKAN_ADMIN_HP ?? "");
+  if (!phone || !PULIHKAN_ADMIN_SANDI) {
+    console.log("Pemulihan admin dilewati: isi PULIHKAN_ADMIN_HP dan PULIHKAN_ADMIN_SANDI dengan benar.");
+    return;
+  }
+  if (PULIHKAN_ADMIN_SANDI.length < 10 || !/[A-Za-z]/.test(PULIHKAN_ADMIN_SANDI) || !/[0-9]/.test(PULIHKAN_ADMIN_SANDI)) {
+    console.log("Pemulihan admin dilewati: PULIHKAN_ADMIN_SANDI minimal 10 karakter, berisi huruf dan angka.");
+    return;
+  }
+  const admin = await db.user.findUnique({ where: { phone } });
+  if (!admin || admin.role !== "ADMIN") {
+    console.log("Pemulihan admin dilewati: nomor itu bukan akun admin.");
+    return;
+  }
+  if (await bcrypt.compare(PULIHKAN_ADMIN_SANDI, admin.passwordHash)) {
+    console.log("Pemulihan admin: sandi sudah sama. HAPUS variabel PULIHKAN_ADMIN_* di Vercel.");
+    return;
+  }
+  await db.user.update({
+    where: { id: admin.id },
+    data: {
+      passwordHash: await bcrypt.hash(PULIHKAN_ADMIN_SANDI, 12),
+      status: "AKTIF",
+      failedLogins: 0,
+      lockedUntil: null,
+    },
+  });
+  await db.session.deleteMany({ where: { userId: admin.id } });
+  console.log("Pemulihan admin: kata sandi admin diganti. SEGERA HAPUS variabel PULIHKAN_ADMIN_* di Vercel.");
 }
 
 /**

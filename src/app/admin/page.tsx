@@ -7,6 +7,7 @@ import { formatPhone } from "@/lib/phone";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
 import { ManualConsentForm, StaffForm, StaffRow } from "./forms";
+import { ResetLinkForm } from "@/app/sandi-forms";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -148,6 +149,15 @@ export default async function AdminPage() {
           <StaffForm />
         </Card>
       </div>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-bold">Atur ulang kata sandi (lupa sandi)</h2>
+        <p className="text-xs text-muted">
+          Untuk siswa, wali, atau staf yang lupa kata sandi. Sistem membuat tautan sekali pakai (24 jam) yang Anda
+          kirim ke WhatsApp pemilik akun. Admin tidak pernah melihat atau menentukan kata sandi orang lain.
+        </p>
+        <ResetLinkForm />
+      </Card>
     </AppShell>
   );
 }

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, homePathFor } from "@/lib/auth";
-import { Logo } from "@/components/ui";
+import { Logo, Notice } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk" };
 
-export default async function MasukPage() {
+export default async function MasukPage({ searchParams }: { searchParams: Promise<{ sandi?: string }> }) {
+  const { sandi } = await searchParams;
   const user = await getCurrentUser();
   if (user) redirect(homePathFor(user));
 
@@ -21,6 +22,9 @@ export default async function MasukPage() {
             <p className="text-sm text-[#b8c2d6]">Bimbingan persiapan seleksi bersama Rumah Binlat</p>
           </div>
         </div>
+        {sandi === "baru" && (
+          <Notice tone="ok">Kata sandi baru tersimpan. Silakan masuk dengan kata sandi baru.</Notice>
+        )}
         <LoginForm />
         <div className="flex items-center gap-3 text-xs text-[#8a96ad]">
           <div className="h-px grow bg-navy-600" />

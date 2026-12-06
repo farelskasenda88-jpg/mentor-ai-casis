@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { Logo } from "./ui";
 
@@ -22,6 +23,12 @@ export function AppShell({
             <span className="truncate text-[15px] font-extrabold">{user.name}</span>
             <span className="text-xs text-[#b8c2d6]">{ROLE_LABEL[user.role]}</span>
           </div>
+          <Link
+            href="/akun/sandi"
+            className="flex h-11 items-center rounded-xl px-3 text-sm font-semibold text-[#dce3f0] hover:bg-navy-800"
+          >
+            Ganti sandi
+          </Link>
           <form action={logout}>
             <button className="h-11 rounded-xl bg-navy-800 px-4 text-sm font-semibold hover:bg-navy-700">
               Keluar
