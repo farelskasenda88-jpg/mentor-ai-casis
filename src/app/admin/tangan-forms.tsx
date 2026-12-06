@@ -2,12 +2,12 @@
 
 // Formulir langkah 4 "Tangan": bank soal, kuis/try out, bahan belajar, nilai.
 
-import { useActionState, useState } from "react";
-import { importQuestions } from "@/app/actions/bank-soal";
+import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
+import { createQuestion, importQuestions, setQuestionsActive } from "@/app/actions/bank-soal";
 import { addRandomQuestions, createAssessment, updateAssessment } from "@/app/actions/kuis";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
-import { Button, Field } from "@/components/ui";
+import { Button, Field, FieldError } from "@/components/ui";
 import { Check, FileField, FormStatus, Select } from "@/components/form-bits";
 
 const SUBJECT_OPTIONS = [
@@ -55,6 +55,209 @@ export function QuestionImportForm({ programId }: { programId: string }) {
         hint="Nama file harus sama dengan kolom NamaFileGambar / Gambar A–E (mis. 49.jpg). Maks. 1 MB per gambar, total ±4 MB sekali unggah."
       />
       <Button disabled={pending}>{pending ? "Mengimpor…" : "Impor soal"}</Button>
+    </form>
+  );
+}
+
+/**
+ * Daftar soal dengan kotak centang: guru mencentang soal lalu menekan "Aktifkan" / "Nonaktifkan".
+ * Kotak centang (name="ids") dirender server di dalam `children`.
+ */
+export function QuestionBulkForm({ children, count }: { children: ReactNode; count: number }) {
+  const [state, action, pending] = useActionState(setQuestionsActive, undefined);
+  const [picked, setPicked] = useState(0);
+  const ref = useRef<HTMLFormElement>(null);
+  const boxes = () => [...(ref.current?.querySelectorAll<HTMLInputElement>('input[name="ids"]') ?? [])];
+  const recount = () => setPicked(boxes().filter((b) => b.checked).length);
+  const setAll = (on: boolean) => {
+    boxes().forEach((b) => (b.checked = on));
+    recount();
+  };
+  return (
+    <form ref={ref} action={action} onChange={recount} onReset={() => setPicked(0)} className="flex flex-col gap-3">
+      <FormStatus state={state} />
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-2">
+        <button
+          type="button"
+          onClick={() => setAll(picked < count)}
+          className="h-11 rounded-lg border border-[#c9d2e3] bg-white px-3 text-sm font-semibold"
+        >
+          {picked < count ? `Centang semua di halaman ini (${count})` : "Hapus semua centang"}
+        </button>
+        <span className="grow text-sm text-muted">{picked} soal dicentang</span>
+        <button
+          name="aksi"
+          value="aktifkan"
+          disabled={pending || picked === 0}
+          className="h-11 rounded-lg bg-ok-700 px-4 text-sm font-bold text-white disabled:opacity-40"
+        >
+          Aktifkan
+        </button>
+        <button
+          name="aksi"
+          value="nonaktifkan"
+          disabled={pending || picked === 0}
+          className="h-11 rounded-lg border border-danger-600 bg-white px-4 text-sm font-bold text-danger-600 disabled:opacity-40"
+        >
+          Nonaktifkan
+        </button>
+      </div>
+      {children}
+    </form>
+  );
+}
+
+const TYPE_OPTIONS = [
+  ["PG", "Pilihan ganda (1 jawaban benar)"],
+  ["PG_KOMPLEKS", "PG kompleks (lebih dari 1 jawaban benar)"],
+  ["POIN", "Berpoin (tiap pilihan punya poin, mis. kepribadian)"],
+  ["ESSAY", "Essay (dinilai guru)"],
+] as const;
+const OPTION_LABELS = ["A", "B", "C", "D", "E"] as const;
+const IMG_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
+const areaCls = "rounded-xl border border-[#c9d2e3] bg-white p-3 text-base";
+
+/** Tambah satu soal secara manual (untuk guru yang tidak memakai file Excel). */
+export function QuestionManualForm({ programId, categories }: { programId: string; categories: string[] }) {
+  const [state, setState] = useState<Awaited<ReturnType<typeof createQuestion>>>(undefined);
+  const [pending, start] = useTransition();
+  const [type, setType] = useState<(typeof TYPE_OPTIONS)[number][0]>("PG");
+  const ref = useRef<HTMLFormElement>(null);
+  const err = state?.errors;
+  return (
+    <form
+      ref={ref}
+      onSubmit={(e) => {
+        // Tanpa reset otomatis: isian tetap ada bila ada kesalahan, dan baru dikosongkan bila berhasil.
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        start(async () => {
+          const res = await createQuestion(undefined, fd);
+          setState(res);
+          if (!res?.ok || !ref.current) return;
+          const keep = ["programId", "subject", "category", "type", "weight", "active"];
+          for (const el of [...ref.current.elements] as HTMLInputElement[]) {
+            if (!el.name || keep.includes(el.name)) continue;
+            if (el.type === "checkbox" || el.type === "radio") el.checked = false;
+            else el.value = "";
+          }
+          ref.current.querySelector<HTMLTextAreaElement>("textarea[name=text]")?.focus();
+        });
+      }}
+      className="flex flex-col gap-3"
+    >
+      <input type="hidden" name="programId" value={programId} />
+      <FormStatus state={state} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Select label="Bidang" name="subject" id="m-subject" defaultValue="PSIKOTES" errors={err?.subject}>
+          {SUBJECT_OPTIONS.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </Select>
+        <Field label="Kategori" name="category" id="m-category" placeholder="Kecerdasan" list="m-categories" required errors={err?.category} />
+        <datalist id="m-categories">
+          {categories.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="m-type" className="text-sm font-semibold">
+            Jenis soal
+          </label>
+          <select
+            id="m-type"
+            name="type"
+            value={type}
+            onChange={(e) => setType(e.target.value as typeof type)}
+            className="h-12 rounded-xl border border-[#c9d2e3] bg-white px-3"
+          >
+            {TYPE_OPTIONS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="m-text" className="text-sm font-semibold">
+          Pertanyaan
+        </label>
+        <textarea id="m-text" name="text" rows={4} required className={areaCls} />
+        <FieldError messages={err?.text} />
+      </div>
+      <FileField label="Gambar soal (boleh kosong)" name="image" accept={IMG_ACCEPT} hint="Mis. peta atau deret gambar. Maks. 1 MB." errors={err?.image} />
+
+      {type === "ESSAY" ? (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="m-essay" className="text-sm font-semibold">
+            Contoh jawaban (boleh kosong)
+          </label>
+          <textarea id="m-essay" name="essayAnswer" rows={3} className={areaCls} />
+        </div>
+      ) : (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="pb-1 text-sm font-semibold">
+            Pilihan jawaban{" "}
+            <span className="font-normal text-muted">
+              {type === "PG"
+                ? "· klik bulatan di depan kunci jawaban"
+                : type === "PG_KOMPLEKS"
+                  ? "· centang semua kunci jawaban"
+                  : "· isi poin tiap pilihan"}
+            </span>
+          </legend>
+          {OPTION_LABELS.map((l) => (
+            <div key={l} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2">
+              {type === "PG" && <input type="radio" name="answer" value={l} aria-label={`Kunci ${l}`} className="size-5 accent-ok-700" />}
+              {type === "PG_KOMPLEKS" && (
+                <input type="checkbox" name="answers" value={l} aria-label={`Kunci ${l}`} className="size-5 accent-ok-700" />
+              )}
+              <span className="w-5 text-center font-extrabold">{l}</span>
+              <input
+                name={`opt${l}`}
+                aria-label={`Pilihan ${l}`}
+                placeholder={l === "A" || l === "B" ? "Wajib diisi" : "Boleh kosong"}
+                className="h-11 min-w-40 grow rounded-lg border border-[#c9d2e3] px-3 text-base"
+              />
+              {type === "POIN" && (
+                <input
+                  name={`pts${l}`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  aria-label={`Poin ${l}`}
+                  placeholder="Poin"
+                  className="h-11 w-20 rounded-lg border border-[#c9d2e3] px-2 text-base"
+                />
+              )}
+              <input
+                type="file"
+                name={`img${l}`}
+                accept={IMG_ACCEPT}
+                aria-label={`Gambar pilihan ${l} (boleh kosong)`}
+                className="w-48 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2 file:py-1.5 file:font-semibold file:text-brand-600"
+              />
+            </div>
+          ))}
+          <FieldError messages={err?.options} />
+          <FieldError messages={err?.answer} />
+        </fieldset>
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="m-explanation" className="text-sm font-semibold">
+          Pembahasan (boleh kosong)
+        </label>
+        <textarea id="m-explanation" name="explanation" rows={3} className={areaCls} />
+      </div>
+      <div className="grid grid-cols-2 items-end gap-3">
+        <Field label="Bobot" name="weight" id="m-weight" type="number" min={1} max={100} defaultValue={1} errors={err?.weight} />
+        <Check name="active" label="Langsung aktif" defaultChecked />
+      </div>
+      <Button disabled={pending}>{pending ? "Menyimpan…" : "Simpan soal"}</Button>
     </form>
   );
 }
