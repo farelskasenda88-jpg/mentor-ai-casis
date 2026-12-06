@@ -58,7 +58,12 @@ export function PackageForm({ programId }: { programId: string }) {
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="programId" value={programId} />
       <Status state={state} />
-      <Field label="Nama paket" name="name" placeholder="Polri 6 bulan" errors={state?.errors?.name} required />
+      <Field label="Nama paket" name="name" placeholder="Polri Online 6 bulan" errors={state?.errors?.name} required />
+      <Select label="Jenis kelas" name="deliveryMode" defaultValue="ONLINE" errors={state?.errors?.deliveryMode}>
+        <option value="ONLINE">Online (semua daerah)</option>
+        <option value="HYBRID">Hybrid (Manado)</option>
+        <option value="TATAP_MUKA">Tatap muka penuh</option>
+      </Select>
       <Select label="Durasi" name="durationMonths" defaultValue="6" errors={state?.errors?.durationMonths}>
         <option value="1">1 bulan</option>
         <option value="3">3 bulan</option>
@@ -69,9 +74,17 @@ export function PackageForm({ programId }: { programId: string }) {
         label="Harga (Rp, boleh kosong)"
         name="priceRupiah"
         inputMode="numeric"
-        placeholder="3500000"
+        placeholder="2199000"
         errors={state?.errors?.priceRupiah}
       />
+      <Field
+        label="Harga promo (boleh kosong)"
+        name="promoPriceRupiah"
+        inputMode="numeric"
+        placeholder="999000"
+        errors={state?.errors?.promoPriceRupiah}
+      />
+      <Field label="Promo berlaku sampai" name="promoUntil" type="date" errors={state?.errors?.promoUntil} />
       <Button disabled={pending}>Tambah paket</Button>
     </form>
   );

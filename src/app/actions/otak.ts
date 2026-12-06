@@ -72,22 +72,30 @@ async function syncClassEnrollments(classGroupId: string) {
 
 // ---------- Paket ----------
 
+const rupiahField = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const n = Number(v.replace(/[.\s]/g, ""));
+    if (!Number.isInteger(n) || n < 0) {
+      ctx.addIssue({ code: "custom", message: "Harga hanya angka, mis. 3500000." });
+      return z.NEVER;
+    }
+    return n;
+  });
+
 const PackageSchema = z.object({
   programId: z.string().min(1),
+  deliveryMode: z.enum(["ONLINE", "HYBRID", "TATAP_MUKA"], { error: "Pilih jenis kelas." }),
   name: z.string().trim().min(3, { error: "Nama paket minimal 3 huruf." }).max(80),
   durationMonths: z.enum(["1", "3", "6", "12"], { error: "Pilih durasi 1, 3, 6, atau 12 bulan." }).transform(Number),
-  priceRupiah: z
-    .string()
-    .trim()
-    .transform((v, ctx) => {
-      if (v === "") return null;
-      const n = Number(v.replace(/[.\s]/g, ""));
-      if (!Number.isInteger(n) || n < 0) {
-        ctx.addIssue({ code: "custom", message: "Harga hanya angka, mis. 3500000." });
-        return z.NEVER;
-      }
-      return n;
-    }),
+  priceRupiah: rupiahField,
+  promoPriceRupiah: rupiahField,
+  promoUntil: optionalDate,
+}).superRefine((v, ctx) => {
+  if (v.promoPriceRupiah != null && !v.promoUntil)
+    ctx.addIssue({ code: "custom", path: ["promoUntil"], message: "Isi tanggal akhir harga promo." });
 });
 
 export async function createPackage(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -96,14 +104,25 @@ export async function createPackage(_prev: FormState, formData: FormData): Promi
     programId: formData.get("programId"),
     name: formData.get("name"),
     durationMonths: formData.get("durationMonths"),
+    deliveryMode: formData.get("deliveryMode"),
     priceRupiah: formData.get("priceRupiah") ?? "",
+    promoPriceRupiah: formData.get("promoPriceRupiah") ?? "",
+    promoUntil: formData.get("promoUntil") || undefined,
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const program = await db.program.findUnique({ where: { id: parsed.data.programId } });
   if (!program) return { message: "Program tidak ditemukan." };
   const dup = await db.package.findFirst({ where: { programId: program.id, name: parsed.data.name } });
   if (dup) return { errors: { name: ["Nama paket ini sudah ada di program ini."] } };
-  await db.package.create({ data: parsed.data });
+  const { promoPriceRupiah, promoUntil, ...pkgData } = parsed.data;
+  await db.package.create({
+    data: {
+      ...pkgData,
+      promoPriceRupiah,
+      promoUntil: promoPriceRupiah != null ? promoUntil : null,
+      promoLabel: promoPriceRupiah != null ? "Harga promo" : null,
+    },
+  });
   refresh(program.slug);
   return { ok: true, message: "Paket ditambahkan." };
 }

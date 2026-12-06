@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { dateKey } from "@/lib/jadwal";
+import { dateKey, todayDate } from "@/lib/jadwal";
+import { DELIVERY_LABEL, currentPrice, formatRupiah } from "@/lib/paket";
 import { formatDateId } from "@/lib/date";
 import { SUBJECTS, SUBJECT_LABEL, monthLabel } from "@/lib/jadwal";
 import { togglePackage } from "@/app/actions/otak";
@@ -13,7 +14,6 @@ import { ClassForm, EnrollmentForm, PackageForm, SyllabusImportForm } from "../.
 
 export const metadata: Metadata = { title: "Program" };
 
-const rupiah = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 
 export default async function ProgramPage({ params }: { params: Promise<{ slug: string }> }) {
   const user = await requireRole("ADMIN");
@@ -21,7 +21,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   const program = await db.program.findUnique({
     where: { slug },
     include: {
-      packages: { orderBy: [{ durationMonths: "asc" }, { name: "asc" }], include: { _count: { select: { enrollments: true } } } },
+      packages: { orderBy: [{ deliveryMode: "asc" }, { durationMonths: "asc" }, { name: "asc" }], include: { _count: { select: { enrollments: true } } } },
       classGroups: {
         orderBy: [{ active: "desc" }, { startDate: "desc" }, { name: "asc" }],
         include: { _count: { select: { enrollments: true, slots: true } } },
@@ -47,7 +47,8 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
   const packageOptions = program.packages
     .filter((p) => p.active)
-    .map((p) => ({ id: p.id, label: `${p.name} (${p.durationMonths} bln)` }));
+    .map((p) => ({ id: p.id, label: `${p.name} (${DELIVERY_LABEL[p.deliveryMode]}, ${p.durationMonths} bln)` }));
+  const today = todayDate();
   const classOptions = program.classGroups
     .filter((c) => c.active)
     .map((c) => ({
@@ -76,9 +77,15 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                   <span className="flex flex-col">
                     <strong>{p.name}</strong>
                     <span className="text-muted">
-                      {p.durationMonths} bulan · {p.priceRupiah != null ? rupiah(p.priceRupiah) : "harga belum diisi"} ·{" "}
-                      {p._count.enrollments} siswa
+                      {DELIVERY_LABEL[p.deliveryMode]} · {p.durationMonths} bulan ·{" "}
+                      {p.priceRupiah != null ? formatRupiah(p.priceRupiah) : "harga belum diisi"} · {p._count.enrollments}{" "}
+                      siswa
                     </span>
+                    {p.promoPriceRupiah != null && p.promoUntil && (
+                      <span className={currentPrice(p, today).promo ? "text-ok-700" : "text-muted line-through"}>
+                        {p.promoLabel ?? "Harga promo"}: {formatRupiah(p.promoPriceRupiah)} s.d. {formatDateId(p.promoUntil)}
+                      </span>
+                    )}
                   </span>
                   <form action={togglePackage} className="flex items-center gap-3">
                     <input type="hidden" name="id" value={p.id} />

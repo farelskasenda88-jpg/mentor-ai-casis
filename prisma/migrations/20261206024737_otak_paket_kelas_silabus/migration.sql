@@ -10,6 +10,9 @@ CREATE TYPE "ClassMode" AS ENUM ('ANGKATAN', 'MANDIRI');
 -- CreateEnum
 CREATE TYPE "ClassLevel" AS ENUM ('C', 'A', 'B');
 
+-- CreateEnum
+CREATE TYPE "DeliveryMode" AS ENUM ('ONLINE', 'HYBRID', 'TATAP_MUKA');
+
 -- AlterTable
 ALTER TABLE "Enrollment" ADD COLUMN     "accessUntil" DATE,
 ADD COLUMN     "classGroupId" TEXT,
@@ -22,7 +25,11 @@ CREATE TABLE "Package" (
     "programId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "durationMonths" INTEGER NOT NULL,
+    "deliveryMode" "DeliveryMode" NOT NULL DEFAULT 'TATAP_MUKA',
     "priceRupiah" INTEGER,
+    "promoPriceRupiah" INTEGER,
+    "promoLabel" TEXT,
+    "promoUntil" DATE,
     "description" TEXT,
     "active" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

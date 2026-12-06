@@ -60,5 +60,5 @@ Aplikasi berjalan di port 3000 lokal VPS. Pasang reverse proxy HTTPS (mis. Caddy
   `prisma/data/silabus-polri-2027.csv` (Silabus Rumah Binlat 2027, Polri: Kelas C + Modul 1–5, 288 pertemuan inti).
 - **Jadwal siswa dihitung otomatis** (`src/lib/jadwal.ts`): pertemuan silabus diisikan berurutan ke slot kelas mulai
   tanggal mulai siswa. Materi/kuis/try out sebuah pertemuan terbuka mulai tanggal pertemuannya (WITA) sampai akses paket berakhir.
-- Seed membuat paket "Polri 6 bulan", kelas "Polri Angkatan Uji Coba" (mulai 4 Jan 2027), dan silabus Polri bila belum ada.
+- Seed membuat 12 paket Polri (online, hybrid, tatap muka × 1/3/6/12 bulan) dengan harga yang dikunci 6 Des 2026 termasuk harga perintis (`src/lib/paket.ts`), kelas "Polri Angkatan Uji Coba" (mulai 4 Jan 2027), dan silabus Polri bila belum ada.
 - Siswa dummy untuk uji coba: `DUMMY_PASSWORD=... npm run db:dummy` (tidak dijalankan otomatis).

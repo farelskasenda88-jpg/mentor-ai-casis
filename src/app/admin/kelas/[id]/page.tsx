@@ -40,7 +40,7 @@ export default async function KelasPage({
   const cls = await db.classGroup.findUnique({
     where: { id },
     include: {
-      program: { include: { packages: { where: { active: true }, orderBy: { durationMonths: "asc" } } } },
+      program: { include: { packages: { where: { active: true }, orderBy: [{ deliveryMode: "asc" }, { durationMonths: "asc" }] } } },
       slots: { orderBy: [{ weekday: "asc" }, { startTime: "asc" }] },
       _count: { select: { enrollments: true } },
     },
@@ -50,7 +50,11 @@ export default async function KelasPage({
   // ---- pratinjau ----
   const level: Level = sp.tingkat === "B" ? "B" : sp.tingkat === "C" ? "C" : "A";
   const packages = cls.program.packages;
-  const pkg = packages.find((p) => p.id === sp.paket) ?? packages.at(-1) ?? null;
+  // Jadwal hanya bergantung pada durasi paket, jadi pratinjau cukup per durasi.
+  const durations = [...new Map(packages.map((p) => [p.durationMonths, p])).values()].sort(
+    (a, b) => a.durationMonths - b.durationMonths,
+  );
+  const pkg = durations.find((p) => p.id === sp.paket) ?? durations.find((p) => p.durationMonths === 6) ?? durations.at(-1) ?? null;
   const months = pkg?.durationMonths ?? 6;
   // Kelas mandiri: pratinjau seolah siswa mulai Senin depan.
   const today = todayDate();
@@ -131,13 +135,13 @@ export default async function KelasPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
-          {packages.map((p) => (
+          {durations.map((p) => (
             <Link
               key={p.id}
               href={qs({ paket: p.id, bulan: "1" })}
               className={`rounded-full border px-3 py-1.5 font-semibold ${p.id === pkg?.id ? "border-brand-600 bg-brand-50" : "border-line"}`}
             >
-              {p.name}
+              Paket {p.durationMonths} bulan
             </Link>
           ))}
           <span className="mx-1 self-center text-muted">|</span>

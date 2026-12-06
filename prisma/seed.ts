@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { normalizePhone } from "../src/lib/phone";
 import { DEFAULT_WEEKLY_SLOTS } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
+import { DELIVERY_LABEL, PERINTIS, POLRI_PRICES } from "../src/lib/paket";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -86,12 +87,24 @@ async function seedPolriTrial() {
     console.log(`Silabus Polri: ${parsed.rows.length} materi diimpor.`);
   }
 
+  // 12 paket Polri dengan harga yang dikunci 6 Des 2026 (online / hybrid / tatap muka × 1, 3, 6, 12 bulan).
   const pkgCount = await db.package.count({ where: { programId: polri.id } });
   if (pkgCount === 0) {
-    await db.package.create({
-      data: { programId: polri.id, name: "Polri 6 bulan", durationMonths: 6, description: "Paket uji coba" },
+    await db.package.createMany({
+      data: POLRI_PRICES.map((p) => ({
+        programId: polri.id,
+        name: `Polri ${DELIVERY_LABEL[p.mode]} ${p.months} bulan`,
+        durationMonths: p.months,
+        deliveryMode: p.mode,
+        priceRupiah: p.price,
+        promoPriceRupiah: p.perintis ?? null,
+        promoLabel: p.perintis ? PERINTIS.label : null,
+        promoUntil: p.perintis ? PERINTIS.until : null,
+        description:
+          p.mode === "TATAP_MUKA" && p.months === 12 ? "6 bulan tatap muka + 6 bulan hybrid" : null,
+      })),
     });
-    console.log("Paket uji coba Polri 6 bulan dibuat.");
+    console.log(`Paket Polri: ${POLRI_PRICES.length} paket dibuat.`);
   }
 
   const classCount = await db.classGroup.count({ where: { programId: polri.id } });

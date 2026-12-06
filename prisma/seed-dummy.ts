@@ -17,7 +17,10 @@ async function main() {
     throw new Error("Data dummy hanya untuk lingkungan uji coba (UJI_COBA=1).");
 
   const polri = await db.program.findUniqueOrThrow({ where: { slug: "polri" } });
-  const pkg = await db.package.findFirstOrThrow({ where: { programId: polri.id, active: true }, orderBy: { durationMonths: "desc" } });
+  const pkg = await db.package.findFirstOrThrow({
+    where: { programId: polri.id, active: true, durationMonths: 6 },
+    orderBy: { deliveryMode: "desc" }, // tatap muka 6 bulan bila ada
+  });
   const angkatan = await db.classGroup.findFirstOrThrow({ where: { programId: polri.id, mode: "ANGKATAN" } });
   const mandiri =
     (await db.classGroup.findFirst({ where: { programId: polri.id, mode: "MANDIRI" } })) ??
