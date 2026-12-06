@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { ServiceWorkerRegister } from "@/components/pwa";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -11,13 +12,17 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: { default: "Mentor AI", template: "%s · Mentor AI" },
   description: "Bimbingan persiapan seleksi TNI, Polri, Kedinasan, dan lainnya bersama Rumah Binlat.",
-  icons: { icon: "/logo.jpg", apple: "/logo.jpg" },
+  applicationName: "Mentor AI",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Mentor AI", statusBarStyle: "black" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0b1a33",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // isi sampai tepi layar HP berponi; jarak aman diatur lewat env(safe-area-inset-*)
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -30,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         )}
         {children}
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

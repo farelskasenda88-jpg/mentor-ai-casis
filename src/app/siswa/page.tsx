@@ -1,95 +1,192 @@
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
+import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { formatDateId } from "@/lib/date";
-import { SUBJECT_LABEL, WEEKDAY_LABEL, accessState, addDays, todayDate, weekdayOf } from "@/lib/jadwal";
-import { loadEnrollmentSchedule } from "@/lib/jadwal-db";
-import { AppShell } from "@/components/app-shell";
-import { Card, Notice } from "@/components/ui";
+import { todayDate } from "@/lib/jadwal";
+import { DELIVERY_LABEL } from "@/lib/paket";
+import {
+  LEVEL_LABEL,
+  daysBetween,
+  formatDayLong,
+  formatShort,
+  formatTime,
+  greeting,
+  nextTryout,
+  sessionStatus,
+  studyProgress,
+} from "@/lib/siswa";
+import { isReady, loadPrimarySchedule } from "@/lib/siswa-db";
+import { Logo, Notice } from "@/components/ui";
+import { Icon, SessionRow, SiswaShell } from "@/components/siswa-shell";
+import { InstallApp } from "@/components/pwa";
 
 export const metadata: Metadata = { title: "Beranda" };
 
-const LEVEL_LABEL = { C: "Kelas C (Dasar)", A: "Kelas A (Unggulan)", B: "Kelas B (Penguatan)" } as const;
-
-// Tampilan sementara. Layar siswa lengkap sesuai mockup dikerjakan di langkah 3 (Mata).
-export default async function SiswaPage() {
+export default async function BerandaSiswa() {
   const user = await requireRole("SISWA");
-  const enrollments = await db.enrollment.findMany({ where: { studentId: user.id }, select: { id: true } });
-  const schedules = (await Promise.all(enrollments.map((e) => loadEnrollmentSchedule(e.id, user.id)))).filter(
-    (s) => s !== null,
-  );
+  const s = await loadPrimarySchedule(user.id);
   const today = todayDate();
-  const weekEnd = addDays(today, 6);
+  const ready = isReady(s);
+  const progress = ready ? studyProgress(s.start, s.lastDay, today) : null;
+  const todays = ready ? s.sessions.filter((x) => x.date?.getTime() === today.getTime()) : [];
+  const upcoming = ready ? s.sessions.find((x) => x.date && x.date > today) : undefined;
+  const tryout = ready && !progress!.ended ? nextTryout(s.sessions, today) : null;
+
+  const header = (
+    <header className="flex flex-col gap-3.5 bg-navy-900 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-5 text-white">
+      <div className="flex items-center gap-2.5">
+        <Logo size={36} />
+        <div className="flex min-w-0 grow flex-col">
+          <span className="text-xs text-[#b8c2d6]">{greeting()},</span>
+          <span className="truncate text-[17px] font-extrabold">{user.name}</span>
+        </div>
+      </div>
+      {s && (
+        <div className="flex flex-wrap gap-1.5">
+          <Chip gold>Program {s.programName}</Chip>
+          {s.durationMonths && (
+            <Chip>
+              Paket {s.durationMonths} bulan{s.deliveryMode && ` · ${DELIVERY_LABEL[s.deliveryMode]}`}
+            </Chip>
+          )}
+          <Chip>{LEVEL_LABEL[s.level]}</Chip>
+        </div>
+      )}
+      {progress && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex justify-between text-xs text-[#b8c2d6]">
+            <span>Mulai {formatDateId(s!.start!)}</span>
+            <span>
+              {progress.notStarted
+                ? "Belum mulai"
+                : progress.ended
+                  ? "Masa belajar selesai"
+                  : `Hari ke-${progress.day} dari ${progress.total}`}
+            </span>
+          </div>
+          <div
+            className="h-2 rounded bg-navy-700"
+            role="progressbar"
+            aria-label="Kemajuan masa belajar"
+            aria-valuenow={progress.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="h-2 rounded bg-gold-400" style={{ width: `${Math.max(progress.percent, 2)}%` }} />
+          </div>
+        </div>
+      )}
+    </header>
+  );
 
   return (
-    <AppShell user={user}>
-      <h1 className="text-xl font-extrabold">Halo, {user.name.split(" ")[0]}</h1>
-      {schedules.map((s) => {
-        const ready = s.missing.length === 0;
-        const ended = ready && s.lastDay! < today;
-        const opened = s.sessions.filter((x) => accessState(x, today, s.lastDay!) === "terbuka").length;
-        const upcoming = s.sessions.filter((x) => x.date && x.date >= today && x.date <= weekEnd);
-        const notStarted = ready && s.start! > today;
-        return (
-          <div key={s.enrollmentId} className="flex flex-col gap-3">
-            <Card className="flex flex-col gap-2">
-              <span className="w-fit rounded-full bg-gold-400 px-3 py-1 text-xs font-extrabold text-navy-900">
-                Program {s.programName}
-              </span>
-              {ready ? (
-                <>
-                  <p className="text-sm">
-                    <strong>{s.packageName}</strong> · {s.className} · {LEVEL_LABEL[s.level]}
-                  </p>
-                  <p className="text-sm text-muted">
-                    Belajar {formatDateId(s.start!)} – {formatDateId(s.lastDay!)}
-                  </p>
-                  {!ended && (
-                    <p className="text-sm">
-                      Materi terbuka: <strong>{opened}</strong> dari {s.sessions.length} pertemuan
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-muted">
-                  Admin belum mengatur {s.missing.join(", ")}. Jadwal akan muncul otomatis setelah diatur.
-                </p>
-              )}
-            </Card>
+    <SiswaShell active="beranda" header={header}>
+      {!s && (
+        <Notice tone="info">
+          Akunmu belum terdaftar di program mana pun. Admin Rumah Binlat akan memasukkanmu ke paket dan kelas.
+        </Notice>
+      )}
+      {s && !ready && (
+        <Notice tone="info">
+          Admin belum mengatur {s.missing.join(", ")}. Jadwal dan materi akan muncul otomatis setelah diatur.
+        </Notice>
+      )}
+      {progress?.notStarted && (
+        <Notice tone="info">
+          Kelasmu mulai <strong>{formatDateId(s!.start!)}</strong> ({daysBetween(today, s!.start!)} hari lagi). Materi
+          pertama terbuka otomatis pada hari itu.
+        </Notice>
+      )}
+      {progress?.ended && (
+        <Notice tone="warn">
+          Masa belajar paketmu sudah berakhir pada {formatDateId(s!.lastDay!)}.{" "}
+          <Link href="/siswa/akun" className="font-bold underline">
+            Lihat pilihan paket
+          </Link>
+        </Notice>
+      )}
 
-            {ended && <Notice tone="warn">Masa belajar paket ini sudah berakhir. Hubungi admin untuk perpanjangan.</Notice>}
-            {notStarted && <Notice tone="info">Kelasmu mulai {formatDateId(s.start!)}. Sampai jumpa!</Notice>}
-
-            {ready && !ended && upcoming.length > 0 && (
-              <Card className="flex flex-col gap-3">
-                <h2 className="font-bold">Jadwal 7 hari ke depan</h2>
-                <ul className="flex flex-col divide-y divide-line text-sm">
-                  {upcoming.map((x) => (
-                    <li key={x.key} className="flex gap-3 py-2">
-                      <span className="w-24 shrink-0 text-muted">
-                        {x.date!.getTime() === today.getTime() ? "Hari ini" : WEEKDAY_LABEL[weekdayOf(x.date!)]}
-                        <br />
-                        {x.startTime}
-                      </span>
-                      <span className="flex flex-col">
-                        <span className="font-semibold">{SUBJECT_LABEL[x.subject]}</span>
-                        <span>
-                          {x.topic}
-                          {x.parts > 1 && <span className="text-muted"> ({x.part}/{x.parts})</span>}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+      {tryout && tryout.date && (
+        <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-white px-4 py-3.5">
+          <div className="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl bg-danger-50 text-danger-600">
+            {tryout.date.getTime() === today.getTime() ? (
+              <span className="text-xs font-extrabold">HARI INI</span>
+            ) : (
+              <>
+                <span className="text-xl leading-none font-extrabold">{daysBetween(today, tryout.date)}</span>
+                <span className="text-[10px] font-bold">HARI</span>
+              </>
             )}
           </div>
-        );
-      })}
-      <Notice tone="info">
-        Materi, kuis, dan try out tiap pertemuan terbuka otomatis mulai hari pertemuannya, sesuai paket dan tanggal
-        mulaimu.
-      </Notice>
-    </AppShell>
+          <div className="flex flex-col gap-0.5">
+            <strong className="text-sm">{tryout.topic}</strong>
+            <span className="text-xs text-muted">
+              {formatDayLong(tryout.date)} · {formatTime(tryout.startTime)} WITA
+              {/penempatan/i.test(tryout.topic) && " · menentukan Kelas A atau B"}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {ready && !progress!.ended && !progress!.notStarted && (
+        <>
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-extrabold">Hari ini · {formatDayLong(today)}</h2>
+            <Link href="/siswa/jadwal" className="text-[13px] font-bold text-brand-600">
+              Lihat jadwal
+            </Link>
+          </div>
+          {todays.length > 0 ? (
+            <div className="flex flex-col gap-2.5">
+              {todays.map((x) => (
+                <SessionRow
+                  key={x.key}
+                  session={x}
+                  status={sessionStatus(x, today, s.lastDay)}
+                  when={formatTime(x.startTime)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-2xl border border-line bg-white px-4 py-3.5 text-sm text-muted">
+              Tidak ada pertemuan hari ini.
+              {upcoming?.date && (
+                <>
+                  {" "}
+                  Pertemuan berikutnya <strong className="text-ink">{formatShort(upcoming.date)}</strong> pukul{" "}
+                  {formatTime(upcoming.startTime)}.
+                </>
+              )}
+            </p>
+          )}
+        </>
+      )}
+
+      <InstallApp />
+
+      <div className="flex items-center gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-white">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-[#4cc3ea]">
+          <Icon>
+            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" />
+          </Icon>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <strong className="text-sm">Tanya Mentor AI</strong>
+          <span className="text-xs text-[#b8c2d6]">Tutor AI dari materi Rumah Binlat · segera hadir</span>
+        </div>
+      </div>
+    </SiswaShell>
+  );
+}
+
+function Chip({ children, gold = false }: { children: React.ReactNode; gold?: boolean }) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-xs ${
+        gold ? "bg-gold-400 font-extrabold text-navy-900" : "bg-navy-800 font-semibold text-[#dce3f0]"
+      }`}
+    >
+      {children}
+    </span>
   );
 }
