@@ -24,8 +24,11 @@ export async function loadSyllabus(programId: string) {
 
 export type StudentSchedule = {
   enrollmentId: string;
+  programId: string;
   programName: string;
   packageName: string | null;
+  deliveryMode: "ONLINE" | "HYBRID" | "TATAP_MUKA" | null;
+  durationMonths: number | null;
   className: string | null;
   level: Level;
   start: Date | null;
@@ -41,7 +44,7 @@ export async function loadEnrollmentSchedule(enrollmentId: string, studentId?: s
     where: { id: enrollmentId, ...(studentId ? { studentId } : {}) },
     include: {
       program: { select: { id: true, name: true } },
-      package: { select: { name: true, durationMonths: true } },
+      package: { select: { name: true, durationMonths: true, deliveryMode: true } },
       classGroup: { include: { slots: true } },
     },
   });
@@ -65,8 +68,11 @@ export async function loadEnrollmentSchedule(enrollmentId: string, studentId?: s
   }
   return {
     enrollmentId: e.id,
+    programId: e.programId,
     programName: e.program.name,
     packageName: e.package?.name ?? null,
+    deliveryMode: e.package?.deliveryMode ?? null,
+    durationMonths: e.package?.durationMonths ?? null,
     className: e.classGroup?.name ?? null,
     level: e.level,
     start,
