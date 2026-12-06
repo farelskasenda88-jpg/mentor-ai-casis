@@ -5,7 +5,7 @@ import { ageOn } from "@/lib/date";
 import { formatPhone } from "@/lib/phone";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
-import { ManualConsentForm, StaffForm } from "./forms";
+import { ManualConsentForm, StaffForm, StaffRow } from "./forms";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -114,14 +114,21 @@ export default async function AdminPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="flex flex-col gap-3">
           <h2 className="font-bold">Akun pelatih & admin</h2>
+          <p className="text-xs text-muted">
+            Mau pindah ke nomor admin resmi? Klik &quot;Ganti nomor HP&quot; pada akun Anda. Akun yang tidak dipakai lagi
+            bisa dinonaktifkan oleh admin lain.
+          </p>
           <ul className="flex flex-col divide-y divide-line text-sm">
             {staff.map((s) => (
-              <li key={s.id} className="flex justify-between gap-2 py-2">
-                <span>
-                  <strong>{s.name}</strong> <span className="text-muted">· {formatPhone(s.phone)}</span>
-                </span>
-                <span className="text-muted">{ROLE[s.role]}</span>
-              </li>
+              <StaffRow
+                key={s.id}
+                id={s.id}
+                name={s.name}
+                phoneLabel={formatPhone(s.phone)}
+                roleLabel={ROLE[s.role]}
+                active={s.status === "AKTIF"}
+                isSelf={s.id === user.id}
+              />
             ))}
           </ul>
         </Card>

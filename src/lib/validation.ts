@@ -86,3 +86,13 @@ export type FormState = { errors?: FieldErrors; message?: string; ok?: boolean }
 export function fieldErrors(error: z.ZodError): FieldErrors {
   return z.flattenError(error).fieldErrors as FieldErrors;
 }
+
+export const StaffPhoneSchema = z.object({
+  userId: z.string().min(1),
+  phone,
+});
+
+export const StaffStatusSchema = z.object({
+  userId: z.string().min(1),
+  action: z.enum(["nonaktifkan", "aktifkan"]),
+});

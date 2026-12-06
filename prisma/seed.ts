@@ -38,9 +38,18 @@ async function main() {
   const phone = normalizePhone(SEED_ADMIN_PHONE);
   if (!phone) throw new Error("SEED_ADMIN_PHONE tidak valid");
   if (SEED_ADMIN_PASSWORD.length < 10) throw new Error("SEED_ADMIN_PASSWORD minimal 10 karakter");
+  // Seed HANYA membuat admin pertama saat database belum punya admin sama sekali.
+  // Setelah itu nomor/akun admin diatur dari Panel Admin, bukan dari variabel SEED_ADMIN_*.
+  // Ini mencegah nomor lama (mis. nomor pribadi yang sudah diganti di Panel Admin)
+  // dibuat ulang atau diaktifkan kembali setiap kali aplikasi di-deploy.
+  const adminCount = await db.user.count({ where: { role: "ADMIN" } });
+  if (adminCount > 0) {
+    console.log("Admin sudah ada, seed admin dilewati (atur akun admin dari Panel Admin).");
+    return;
+  }
   const existing = await db.user.findUnique({ where: { phone } });
   if (existing) {
-    console.log("Admin sudah ada, tidak diubah.");
+    console.log("SEED_ADMIN_PHONE sudah dipakai akun lain, admin pertama tidak dibuat.");
     return;
   }
   await db.user.create({
