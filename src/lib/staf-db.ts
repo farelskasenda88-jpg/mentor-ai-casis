@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { SUBJECT_LABEL } from "./jadwal";
 
-export const KIND_TEXT = { KUIS: "Kuis", TRYOUT: "Try out" } as const;
+export const KIND_TEXT = { KUIS: "Kuis", TRYOUT: "Try out", SIMULASI: "Simulasi cepat" } as const;
 
 export type ItemOption = { id: string; label: string; subject: string };
 

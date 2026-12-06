@@ -8,7 +8,7 @@ import { answersOf, isPastDeadline, asOptions, attemptQuestions, finalizeAttempt
 import { formatScore, gradeQuestion, weaknesses, type Breakdown } from "@/lib/penilaian";
 import { youtubeEmbed } from "@/lib/materi";
 import { Card, Notice } from "@/components/ui";
-import { CheckIcon, Icon, SiswaShell } from "@/components/siswa-shell";
+import { ASSESSMENT_LABEL, CheckIcon, Icon, SiswaShell, assessmentHome } from "@/components/siswa-shell";
 
 export const metadata: Metadata = { title: "Hasil" };
 
@@ -37,17 +37,18 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
   const breakdown = (t.breakdown ?? {}) as Breakdown;
   const cats = weaknesses(breakdown, 1);
   const score = t.score ?? 0;
+  const home = assessmentHome(a.kind);
 
   const header = (
     <header className="flex flex-col gap-3 bg-navy-900 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-6 text-white">
-      <Link href="/siswa/nilai" className="flex h-11 w-fit items-center gap-1 text-sm font-semibold text-[#b8c2d6]">
+      <Link href={home.href} className="flex h-11 w-fit items-center gap-1 text-sm font-semibold text-[#b8c2d6]">
         <Icon size={18}>
           <path d="M15 18l-6-6 6-6" />
         </Icon>
-        Kuis & nilai
+        {home.label}
       </Link>
       <span className="text-xs font-bold tracking-wide text-gold-400 uppercase">
-        {SUBJECT_LABEL[a.subject]} · {a.kind === "TRYOUT" ? "Try out" : "Kuis"}
+        {SUBJECT_LABEL[a.subject]} · {ASSESSMENT_LABEL[a.kind]}
       </span>
       <h1 className="text-xl leading-snug font-extrabold">{a.title}</h1>
       <div className="flex items-end gap-3">
@@ -62,7 +63,15 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
   );
 
   return (
-    <SiswaShell active="nilai" header={header}>
+    <SiswaShell active={a.kind === "SIMULASI" ? "beranda" : "nilai"} header={header}>
+      {a.kind === "SIMULASI" && (
+        <Link
+          href={`/siswa/kuis/${a.id}`}
+          className="flex h-12 items-center justify-center rounded-xl bg-gold-400 text-sm font-extrabold text-navy-900"
+        >
+          Latihan lagi dengan soal baru
+        </Link>
+      )}
       {t.needsGrading && <Notice tone="info">Ada jawaban essay yang sedang dinilai pelatih. Nilai bisa berubah.</Notice>}
 
       {cats.length > 1 && (

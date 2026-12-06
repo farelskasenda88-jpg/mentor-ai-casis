@@ -17,8 +17,10 @@ import {
 } from "@/lib/siswa";
 import { isReady, loadPrimarySchedule } from "@/lib/siswa-db";
 import { listStudentAssessments } from "@/lib/kuis-db";
+import { announcementsFor } from "@/lib/pengumuman";
 import { Logo, Notice } from "@/components/ui";
 import { Icon, SessionRow, SiswaShell } from "@/components/siswa-shell";
+import { AnnouncementList } from "@/components/pengumuman";
 import { InstallApp } from "@/components/pwa";
 
 export const metadata: Metadata = { title: "Beranda" };
@@ -32,12 +34,12 @@ export default async function BerandaSiswa() {
   const todays = ready ? s.sessions.filter((x) => x.date?.getTime() === today.getTime()) : [];
   const upcoming = ready ? s.sessions.find((x) => x.date && x.date > today) : undefined;
   const tryout = ready && !progress!.ended ? nextTryout(s.sessions, today) : null;
-  const openQuizzes =
-    ready && !progress!.ended
-      ? (await listStudentAssessments(user.id, s)).filter(
-          (a) => a.availability.state === "terbuka" && (a.inProgressId || a.attemptsUsed === 0),
-        )
-      : [];
+  const assessments = ready && !progress!.ended ? await listStudentAssessments(user.id, s) : [];
+  const openQuizzes = assessments.filter(
+    (a) => a.kind !== "SIMULASI" && a.availability.state === "terbuka" && (a.inProgressId || a.attemptsUsed === 0),
+  );
+  const simulasi = assessments.filter((a) => a.kind === "SIMULASI" && a.availability.state === "terbuka");
+  const announcements = await announcementsFor(s?.programId ?? null);
 
   const header = (
     <header className="flex flex-col gap-3.5 bg-navy-900 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-5 text-white">
@@ -113,6 +115,8 @@ export default async function BerandaSiswa() {
         </Notice>
       )}
 
+      <AnnouncementList items={announcements} />
+
       {tryout && tryout.date && (
         <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-white px-4 py-3.5">
           <div className="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl bg-danger-50 text-danger-600">
@@ -180,6 +184,22 @@ export default async function BerandaSiswa() {
           <div className="flex grow flex-col gap-0.5">
             <strong className="text-sm">Kuis & try out menunggu dikerjakan</strong>
             <span className="text-xs text-muted">{openQuizzes.slice(0, 2).map((a) => a.title).join(" · ")}</span>
+          </div>
+        </Link>
+      )}
+
+      {simulasi.length > 0 && (
+        <Link href="/siswa/latihan" className="flex items-center gap-3.5 rounded-2xl border border-line bg-white px-4 py-3.5">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Icon>
+              <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
+            </Icon>
+          </div>
+          <div className="flex grow flex-col gap-0.5">
+            <strong className="text-sm">Simulasi cepat</strong>
+            <span className="text-xs text-muted">
+              {simulasi.length} latihan · 10 soal acak dalam 10 menit · boleh diulang
+            </span>
           </div>
         </Link>
       )}

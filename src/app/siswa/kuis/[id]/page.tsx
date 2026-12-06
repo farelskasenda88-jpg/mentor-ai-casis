@@ -8,7 +8,7 @@ import { formatScore } from "@/lib/penilaian";
 import { formatDayLong } from "@/lib/siswa";
 import { startQuiz } from "@/app/actions/kuis";
 import { Button, Card, Notice } from "@/components/ui";
-import { Icon, SiswaShell } from "@/components/siswa-shell";
+import { ASSESSMENT_LABEL, Icon, SiswaShell, assessmentHome } from "@/components/siswa-shell";
 
 export const metadata: Metadata = { title: "Kuis" };
 
@@ -29,24 +29,25 @@ export default async function KuisIntro({
   const av = a.availability;
   const left = a.maxAttempts === 0 ? null : a.maxAttempts - a.attemptsUsed;
   const canStart = av.state === "terbuka" && (left == null || left > 0 || !!a.inProgressId);
+  const home = assessmentHome(a.kind);
 
   const header = (
     <header className="flex flex-col gap-2 bg-navy-900 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-5 text-white">
-      <Link href="/siswa/nilai" className="flex h-11 w-fit items-center gap-1 text-sm font-semibold text-[#b8c2d6]">
+      <Link href={home.href} className="flex h-11 w-fit items-center gap-1 text-sm font-semibold text-[#b8c2d6]">
         <Icon size={18}>
           <path d="M15 18l-6-6 6-6" />
         </Icon>
-        Kuis & nilai
+        {home.label}
       </Link>
       <span className="text-xs font-bold tracking-wide text-gold-400 uppercase">
-        {SUBJECT_LABEL[a.subject]} · {a.kind === "TRYOUT" ? "Try out" : "Kuis"}
+        {SUBJECT_LABEL[a.subject]} · {ASSESSMENT_LABEL[a.kind]}
       </span>
       <h1 className="text-xl leading-snug font-extrabold">{a.title}</h1>
     </header>
   );
 
   return (
-    <SiswaShell active="nilai" header={header}>
+    <SiswaShell active={a.kind === "SIMULASI" ? "beranda" : "nilai"} header={header}>
       {pesan && <Notice tone="warn">{pesan}</Notice>}
       <Card className="grid grid-cols-3 gap-2 text-center">
         <Stat label="Soal" value={String(a.questionCount)} />
@@ -60,6 +61,9 @@ export default async function KuisIntro({
           <li>Jawaban tersimpan otomatis. Bila sinyal putus, buka lagi dan lanjutkan.</li>
           <li>Saat waktu habis, jawaban yang sudah tersimpan langsung dinilai.</li>
           {a.kind === "TRYOUT" && <li>Kerjakan sendiri seperti ujian sungguhan supaya nilaimu jujur menggambarkan kemampuanmu.</li>}
+          {a.kind === "SIMULASI" && (
+            <li>Soalnya diambil acak dari bank soal setiap kali mulai, jadi tiap latihan berbeda. Nilainya tidak masuk rapor.</li>
+          )}
         </ul>
       </Card>
       {a.best != null && (

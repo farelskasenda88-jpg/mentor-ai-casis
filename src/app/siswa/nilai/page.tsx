@@ -10,7 +10,7 @@ import { LockIcon, PageHeader, SUBJECT_COLOR, SiswaShell } from "@/components/si
 
 export const metadata: Metadata = { title: "Kuis & nilai" };
 
-const KIND = { KUIS: "Kuis", TRYOUT: "Try out", MANUAL: "Tes pelatih" } as const;
+const KIND = { KUIS: "Kuis", TRYOUT: "Try out", SIMULASI: "Simulasi cepat", MANUAL: "Tes pelatih" } as const;
 
 export default async function NilaiSiswa() {
   const user = await requireRole("SISWA");
@@ -25,10 +25,13 @@ export default async function NilaiSiswa() {
     );
   }
 
-  const [list, recap] = await Promise.all([
+  const [all, recap] = await Promise.all([
     listStudentAssessments(user.id, schedule),
     enrollmentRecap(schedule.enrollmentId),
   ]);
+  // Simulasi Cepat punya halaman sendiri (/siswa/latihan).
+  const list = all.filter((a) => a.kind !== "SIMULASI");
+  const simulasi = all.filter((a) => a.kind === "SIMULASI" && a.availability.state === "terbuka").length;
   const canStart = (a: StudentAssessmentRow) => a.maxAttempts === 0 || a.attemptsUsed < a.maxAttempts || !!a.inProgressId;
   const open = list.filter((a) => a.availability.state === "terbuka" && canStart(a));
   const upcoming = list
@@ -70,6 +73,18 @@ export default async function NilaiSiswa() {
               </span>
             </Link>
           ))
+        )}
+        {simulasi > 0 && (
+          <Link
+            href="/siswa/latihan"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-gold-400 bg-white px-3.5 py-3"
+          >
+            <span className="flex flex-col">
+              <strong className="text-sm">Simulasi cepat</strong>
+              <span className="text-xs text-muted">{simulasi} latihan singkat, soal acak, boleh diulang</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-gold-400 px-2.5 py-1 text-[11px] font-bold text-navy-900">Latihan</span>
+          </Link>
         )}
         {upcoming.map((a) => (
           <div key={a.id} className="flex items-center gap-3 rounded-2xl border border-dashed border-[#c9d2e3] bg-[#f9fafc] px-3.5 py-3 text-muted">

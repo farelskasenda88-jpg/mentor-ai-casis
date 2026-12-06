@@ -5,6 +5,11 @@ import { materiHref, type SessionStatus } from "@/lib/siswa";
 
 export const KIND_LABEL = { MATERI: "Materi", TRYOUT: "Try out", PEMBAHASAN: "Pembahasan" } as const;
 
+/** Nama jenis kuis untuk siswa, dan halaman asalnya (tombol kembali). */
+export const ASSESSMENT_LABEL = { KUIS: "Kuis", TRYOUT: "Try out", SIMULASI: "Simulasi cepat" } as const;
+export const assessmentHome = (kind: keyof typeof ASSESSMENT_LABEL) =>
+  kind === "SIMULASI" ? { href: "/siswa/latihan", label: "Simulasi cepat" } : { href: "/siswa/nilai", label: "Kuis & nilai" };
+
 // Kerangka layar siswa sesuai mockup v1: kepala (header) + isi + menu bawah ala aplikasi HP.
 
 type Tab = "beranda" | "jadwal" | "materi" | "nilai" | "akun";

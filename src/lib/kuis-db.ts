@@ -72,10 +72,12 @@ export async function loadStudentSchedule(studentId: string): Promise<StudentSch
   return e ? loadEnrollmentSchedule(e.id, studentId) : null;
 }
 
+export type AssessmentKindName = "KUIS" | "TRYOUT" | "SIMULASI";
+
 export type StudentAssessmentRow = {
   id: string;
   title: string;
-  kind: "KUIS" | "TRYOUT";
+  kind: AssessmentKindName;
   subject: ScheduledSession["subject"];
   durationMinutes: number;
   questionCount: number;
@@ -103,11 +105,14 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
       },
     },
   });
+  const pools = list.some((a) => a.kind === "SIMULASI") ? await poolSizes(schedule.programId) : null;
   const now = Date.now();
   const rows: StudentAssessmentRow[] = [];
   for (const a of list) {
     const av = availability(a, schedule, today);
-    if (av.state === "tidak-ada" || a._count.questions === 0) continue;
+    const questionCount =
+      a.kind === "SIMULASI" ? Math.min(a.drawCount ?? 0, poolSize(pools, a.subject, a.drawCategory)) : a._count.questions;
+    if (av.state === "tidak-ada" || questionCount === 0) continue;
     const inProgress = a.attempts.find((t) => !t.submittedAt && t.deadline.getTime() + GRACE_MS > now);
     const done = a.attempts.filter((t) => t.submittedAt);
     rows.push({
@@ -116,7 +121,7 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
       kind: a.kind,
       subject: a.subject,
       durationMinutes: a.durationMinutes,
-      questionCount: a._count.questions,
+      questionCount,
       maxAttempts: a.maxAttempts,
       syllabusItemId: a.syllabusItemId,
       availability: av,
@@ -129,6 +134,36 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
   return rows;
 }
 
+/** Jumlah soal aktif per bidang dan kategori di bank soal program (bahan Simulasi Cepat). */
+export async function poolSizes(programId: string) {
+  const g = await db.question.groupBy({ by: ["subject", "category"], where: { programId, active: true }, _count: true });
+  return g.map((x) => ({ subject: x.subject as string, category: x.category, count: x._count }));
+}
+
+export function poolSize(
+  pools: { subject: string; category: string; count: number }[] | null,
+  subject: string,
+  category: string | null,
+): number {
+  return (pools ?? [])
+    .filter((p) => p.subject === subject && (!category || p.category === category))
+    .reduce((n, p) => n + p.count, 0);
+}
+
+/** Soal acak untuk satu pengerjaan Simulasi Cepat, langsung dari bank soal (soal baru ikut terpakai). */
+async function drawQuestions(a: { programId: string; subject: string; drawCategory: string | null; drawCount: number | null }) {
+  const pool = await db.question.findMany({
+    where: {
+      programId: a.programId,
+      active: true,
+      subject: a.subject as ScheduledSession["subject"],
+      ...(a.drawCategory ? { category: a.drawCategory } : {}),
+    },
+    select: { id: true },
+  });
+  return shuffled(pool.map((q) => q.id)).slice(0, Math.max(1, a.drawCount ?? 10));
+}
+
 export type StartResult = { ok: true; attemptId: string } | { ok: false; message: string };
 
 /** Mulai (atau lanjutkan) pengerjaan. Semua syarat diperiksa ulang di server. */
@@ -139,7 +174,7 @@ export async function startAttempt(studentId: string, assessmentId: string): Pro
     where: { id: assessmentId, programId: schedule.programId, active: true },
     include: { questions: { orderBy: { position: "asc" }, select: { questionId: true } } },
   });
-  if (!a || !a.questions.length) return { ok: false, message: "Kuis tidak ditemukan." };
+  if (!a || (a.kind !== "SIMULASI" && !a.questions.length)) return { ok: false, message: "Kuis tidak ditemukan." };
   const av = availability(a, schedule);
   if (av.state !== "terbuka")
     return { ok: false, message: av.state === "terkunci" ? "Kuis ini belum terbuka." : "Kuis ini sudah tidak tersedia." };
@@ -156,14 +191,15 @@ export async function startAttempt(studentId: string, assessmentId: string): Pro
   if (a.maxAttempts > 0 && attempts.length >= a.maxAttempts)
     return { ok: false, message: `Batas pengerjaan sudah tercapai (${a.maxAttempts} kali).` };
 
-  const ids = a.questions.map((q) => q.questionId);
+  const ids = a.kind === "SIMULASI" ? await drawQuestions(a) : a.questions.map((q) => q.questionId);
+  if (!ids.length) return { ok: false, message: "Soal untuk latihan ini belum tersedia." };
   const created = await db.attempt.create({
     data: {
       assessmentId: a.id,
       studentId,
       enrollmentId: schedule.enrollmentId,
       deadline: new Date(now + a.durationMinutes * 60_000),
-      questionIds: a.shuffle ? shuffled(ids) : ids,
+      questionIds: a.shuffle && a.kind !== "SIMULASI" ? shuffled(ids) : ids,
     },
   });
   return { ok: true, attemptId: created.id };
@@ -312,6 +348,8 @@ export async function enrollmentRecap(enrollmentId: string) {
   ]);
   const best = new Map<string, (typeof attempts)[number]>();
   for (const t of attempts) {
+    // Simulasi Cepat hanya latihan: tidak masuk daftar nilai, tetapi ikut analisis titik lemah di bawah.
+    if (t.assessment.kind === "SIMULASI") continue;
     const cur = best.get(t.assessmentId);
     if (!cur || (t.score ?? -1) > (cur.score ?? -1)) best.set(t.assessmentId, t);
   }
@@ -319,7 +357,7 @@ export async function enrollmentRecap(enrollmentId: string) {
     ...[...best.values()].map((t) => ({
       key: t.assessmentId,
       title: t.assessment.title,
-      kind: t.assessment.kind,
+      kind: t.assessment.kind as "KUIS" | "TRYOUT",
       subject: t.assessment.subject,
       score: t.score,
       at: t.submittedAt,

@@ -146,6 +146,7 @@ model Program {
   materials     Material[]
   questions     Question[]
   assessments   Assessment[]
+  announcements Announcement[]
   files         StoredFile[]
   classGroups   ClassGroup[]
   syllabusItems SyllabusItem[]
@@ -405,6 +406,7 @@ model Question {
 enum AssessmentKind {
   KUIS
   TRYOUT
+  SIMULASI // Simulasi Cepat: latihan singkat, soal diambil acak dari bank soal setiap kali mulai
 }
 
 /// Kuis atau try out. Bila ditautkan ke materi silabus, terbuka otomatis pada tanggal pertemuan
@@ -422,6 +424,10 @@ model Assessment {
   maxAttempts     Int            @default(1) // 0 = boleh diulang tanpa batas
   shuffle         Boolean        @default(true)
   showReview      Boolean        @default(true) // tampilkan kunci & pembahasan setelah selesai
+  /// Khusus SIMULASI: jumlah soal acak tiap pengerjaan, diambil dari bank soal bidang `subject`
+  /// dan kategori `drawCategory` (kosong = semua kategori bidang itu). Soal baru di bank ikut terpakai.
+  drawCount       Int?
+  drawCategory    String?
   active          Boolean        @default(true)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -488,4 +494,22 @@ model ManualScore {
   updatedAt      DateTime     @updatedAt
 
   @@unique([enrollmentId, syllabusItemId])
+}
+
+/// Pengumuman/info dari admin (mis. jadwal penerimaan, tata cara berkas). Tampil di beranda siswa.
+/// programId kosong = untuk semua program.
+model Announcement {
+  id          String   @id @default(cuid())
+  programId   String?
+  program     Program? @relation(fields: [programId], references: [id], onDelete: Cascade)
+  title       String
+  body        String
+  url         String?
+  pinned      Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, programId])
 }

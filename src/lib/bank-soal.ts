@@ -99,6 +99,12 @@ export function parseAnswerLabels(raw: string): OptionLabel[] {
   return [...new Set(letters as OptionLabel[])].sort();
 }
 
+/** Isi kolom Jawaban yang memang kunci: "C", "a, c", "A dan C", "AC". */
+function isPlainKey(raw: string): boolean {
+  const t = raw.trim().toUpperCase();
+  return /^[A-E]{1,5}$/.test(t) || /^[A-E](\s*(,|&|\/|DAN)\s*[A-E])*\.?$/.test(t);
+}
+
 function num(v: string | undefined): number | null {
   if (v === undefined) return null;
   const t = v.trim().replace(",", ".");
@@ -131,6 +137,7 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
   const warnings: string[] = [];
   const errors: string[] = [];
   const cell = (r: string[], i: number | undefined) => (i === undefined ? "" : (r[i] ?? "").trim());
+  const shiftedRows: number[] = [];
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
@@ -140,10 +147,12 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
     if (!text) continue;
 
     const options: QuestionOption[] = [];
+    let shiftedKey = "";
     for (const l of LABELS) {
       const t = cell(r, map.options[l]);
       // Satu huruf A–E di kolom gambar = kolom bergeser (kunci salah tempat), bukan nama gambar.
       const rawImg = cell(r, map.optionImages[l]);
+      if (/^[A-E]$/i.test(rawImg)) shiftedKey = rawImg.toUpperCase();
       const img = rawImg && !/^[A-E]$/i.test(rawImg) ? rawImg : null;
       const pts = num(cell(r, map.points[l]));
       if (t || img) options.push({ label: l, text: t, image: img, points: pts });
@@ -154,6 +163,7 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
       typeCode === 2 ? "ESSAY" : typeCode === 3 ? "PG_KOMPLEKS" : typeCode === 4 || hasPoints ? "POIN" : "PG";
     const rawAnswer = cell(r, map.answer);
     let answer: string | null = null;
+    let explanation = cell(r, map.explanation) || null;
 
     if (type === "ESSAY") {
       answer = rawAnswer || null;
@@ -168,11 +178,19 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
           continue;
         }
       } else {
-        let labels = parseAnswerLabels(rawAnswer);
+        // Baris bergeser satu kolom (kolom "Gambar E" tidak ada di baris itu): kunci ada di kolom gambar,
+        // dan kolom Jawaban berisi kalimat pembahasan (yang bisa saja memuat huruf "B" atau "A, B").
+        const shifted = !!shiftedKey && !!rawAnswer && !isPlainKey(rawAnswer);
+        let labels = shifted ? [] : parseAnswerLabels(rawAnswer);
         // Kunci ditulis sebagai teks opsi (mis. "Tidak Setuju"): cocokkan dengan isi opsi.
-        if (!labels.length && rawAnswer) {
+        if (!labels.length && rawAnswer && !shifted) {
           const hit = options.find((o) => norm(o.text) === norm(rawAnswer));
           if (hit) labels = [hit.label];
+        }
+        if (!labels.length && shiftedKey) {
+          labels = [shiftedKey as OptionLabel];
+          if (rawAnswer) explanation = rawAnswer;
+          shiftedRows.push(line);
         }
         const available = new Set(options.map((o) => o.label));
         if (!labels.length) {
@@ -199,11 +217,15 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
       image: cell(r, map.image) || null,
       options: type === "ESSAY" ? [] : options,
       answer,
-      explanation: cell(r, map.explanation) || null,
+      explanation,
       videoUrl: /^https?:\/\//i.test(cell(r, map.video)) ? cell(r, map.video) : null,
       weight: weight && weight > 0 ? Math.min(Math.round(weight), 100) : 1,
     });
   }
+  if (shiftedRows.length)
+    warnings.push(
+      `${shiftedRows.length} baris kolomnya bergeser (mis. baris ${shiftedRows.slice(0, 3).join(", ")}): kunci diambil dari kolom gambar, isi kolom Jawaban dipakai sebagai pembahasan. Periksa beberapa soalnya.`,
+    );
   if (errors.length) return { ok: false, errors: errors.slice(0, 30) };
   if (!drafts.length) return { ok: false, errors: ["Tidak ada soal yang terbaca di file."] };
   return { ok: true, drafts, warnings };

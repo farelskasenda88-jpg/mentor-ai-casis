@@ -1,4 +1,5 @@
-// Mengisi data awal: daftar Program, paket + kelas + silabus uji coba Polri, dan akun admin pertama.
+// Mengisi data awal: daftar Program, paket + kelas + silabus uji coba Polri, bank soal Polri dari
+// aplikasi lama + Simulasi Cepat, dan akun admin pertama.
 // Tidak membuat data siswa (data siswa dummy: npm run db:dummy).
 // Jalankan: npm run db:seed  (aman dijalankan berulang kali)
 import "dotenv/config";
@@ -10,6 +11,7 @@ import { normalizePhone } from "../src/lib/phone";
 import { DEFAULT_WEEKLY_SLOTS } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
 import { DELIVERY_LABEL, PERINTIS, POLRI_PRICES } from "../src/lib/paket";
+import { seedBankSoalPolri } from "./seed-bank-soal";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -161,6 +163,9 @@ async function seedPolriTrial() {
     });
     console.log("Kelas Polri Angkatan Uji Coba dibuat.");
   }
+
+  // 697 soal dari aplikasi Mentor AI lama + Simulasi Cepat (lihat prisma/seed-bank-soal.ts).
+  await seedBankSoalPolri(db, polri.id);
 }
 
 main()
