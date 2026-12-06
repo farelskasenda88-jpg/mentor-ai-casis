@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { normalizePhone } from "../src/lib/phone";
 import { DEFAULT_WEEKLY_SLOTS } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
@@ -69,6 +70,25 @@ async function main() {
     },
   });
   console.log("Admin pertama (Super Admin) dibuat.");
+}
+
+/**
+ * Akun admin operasional "Admin RUBI 1–3" (RUBI = Rumah Binlat) dengan nomor palsu 0800-0000-000x
+ * (nomor bebas pulsa, bukan milik siapa pun). Dibuat NONAKTIF dengan sandi acak yang tidak diketahui siapa pun.
+ * Super Admin nanti: Ganti nomor HP -> Aktifkan -> buat tautan atur sandi untuk dikirim ke WhatsApp admin.
+ * Hanya dibuat sekali; bila namanya sudah ada (walau nomornya sudah diganti), dilewati.
+ */
+async function seedRubiAdmins() {
+  for (let i = 1; i <= 3; i++) {
+    const name = `Admin RUBI ${i}`;
+    const phone = `62800000000${String(i).padStart(2, "0")}`; // 0800-0000-000x
+    const exists = await db.user.findFirst({ where: { OR: [{ name, role: "ADMIN" }, { phone }] } });
+    if (exists) continue;
+    await db.user.create({
+      data: { name, phone, role: "ADMIN", status: "NONAKTIF", passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 12) },
+    });
+    console.log(`${name} dibuat (nonaktif, nomor sementara).`);
+  }
 }
 
 /**
@@ -164,7 +184,9 @@ async function seedPolriTrial() {
   }
 }
 
+// Admin RUBI dibuat setelah Super Admin pertama, supaya pemilik tetap menjadi Super Admin.
 main()
+  .then(seedRubiAdmins)
   .catch((e) => {
     console.error(e);
     process.exit(1);

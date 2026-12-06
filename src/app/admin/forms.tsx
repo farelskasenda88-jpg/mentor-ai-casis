@@ -4,30 +4,45 @@ import { useActionState, useState } from "react";
 import { createStaff, recordManualConsent, setStaffStatus, updateStaffPhone } from "@/app/actions/admin";
 import { Button, Field, FieldError, Notice } from "@/components/ui";
 
-export function ManualConsentForm({ linkId }: { linkId: string }) {
+/** Orang tua dihubungi lewat WhatsApp; setelah membalas setuju, admin mencatatnya di sini. */
+export function ManualConsentForm({ linkId, waUrl }: { linkId: string; waUrl: string }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(recordManualConsent, undefined);
   if (state?.ok) return <Notice tone="ok">{state.message}</Notice>;
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="w-fit text-sm font-semibold text-brand-600 underline">
-        Catat persetujuan tertulis / tatap muka
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-10 items-center rounded-xl bg-[#1f9d55] px-3 text-sm font-semibold text-white"
+        >
+          1. Tanya orang tua lewat WhatsApp
+        </a>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex h-10 items-center rounded-xl border border-brand-600 px-3 text-sm font-semibold text-brand-600"
+        >
+          2. Orang tua sudah setuju
+        </button>
+      </div>
     );
   return (
     <form action={action} className="flex flex-col gap-2 rounded-xl bg-surface p-3">
       <input type="hidden" name="linkId" value={linkId} />
       {state?.message && <Notice tone="danger">{state.message}</Notice>}
       <Field
-        label="Bukti persetujuan"
+        label="Catatan bukti (boleh dikosongkan)"
         name="note"
-        placeholder="Formulir bertanda tangan wali, 3 Des 2026, disimpan di map siswa"
+        placeholder="Orang tua menyetujui lewat WhatsApp"
+        hint="Tanggal dan nama admin yang mencatat tersimpan otomatis. Simpan juga tangkapan layar balasan WA."
         errors={state?.errors?.note}
-        required
       />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="consentPhoto" className="size-5 accent-brand-600" />
-        Wali mengizinkan foto untuk promosi
+        Orang tua juga mengizinkan foto untuk promosi
       </label>
       <FieldError messages={state?.errors?.linkId} />
       <div className="flex gap-2">
@@ -42,11 +57,26 @@ export function ManualConsentForm({ linkId }: { linkId: string }) {
   );
 }
 
-export function StaffForm() {
+export function StaffForm({ canCreateAdmin }: { canCreateAdmin: boolean }) {
   const [state, action, pending] = useActionState(createStaff, undefined);
   return (
     <form action={action} className="flex flex-col gap-3">
       {state?.message && <Notice tone={state.ok ? "ok" : "danger"}>{state.message}</Notice>}
+      {state?.url && (
+        <div className="flex flex-col gap-2 rounded-xl bg-surface p-3 text-sm">
+          <input readOnly value={state.url} className="h-10 rounded-lg border border-line bg-white px-2 text-xs" />
+          {state.waUrl && (
+            <a
+              href={state.waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-10 w-fit items-center rounded-xl bg-[#1f9d55] px-3 font-semibold text-white"
+            >
+              Kirim tautan lewat WhatsApp
+            </a>
+          )}
+        </div>
+      )}
       <Field label="Nama" name="name" errors={state?.errors?.name} required />
       <Field label="Nomor HP" name="phone" type="tel" errors={state?.errors?.phone} required />
       <div className="flex flex-col gap-1.5">
@@ -54,19 +84,15 @@ export function StaffForm() {
           Peran
         </label>
         <select id="role" name="role" className="h-12 rounded-xl border border-[#c9d2e3] bg-white px-3">
-          <option value="PELATIH">Pelatih</option>
-          <option value="ADMIN">Admin</option>
+          <option value="PELATIH">Guru</option>
+          {canCreateAdmin && <option value="ADMIN">Admin operasional</option>}
         </select>
+        <FieldError messages={state?.errors?.role} />
       </div>
-      <Field
-        label="Kata sandi awal"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        hint="Berikan langsung ke orangnya; minta diganti setelah fitur ganti sandi tersedia."
-        errors={state?.errors?.password}
-        required
-      />
+      <p className="text-xs text-muted">
+        Tidak perlu menentukan kata sandi. Setelah akun dibuat, kirim tautan &quot;atur sandi&quot; ke WhatsApp-nya
+        supaya ia membuat sandinya sendiri.
+      </p>
       <Button disabled={pending}>Buat akun</Button>
     </form>
   );
@@ -79,10 +105,14 @@ type StaffRowProps = {
   roleLabel: string;
   active: boolean;
   isSelf: boolean;
+  /** Boleh mengubah akun ini (aturan di lib/peran.ts). */
+  canManage: boolean;
+  /** Super Admin tidak bisa dinonaktifkan. */
+  canToggle: boolean;
 };
 
 /** Satu baris akun pelatih/admin: ganti nomor HP dan nonaktifkan/aktifkan. */
-export function StaffRow({ id, name, phoneLabel, roleLabel, active, isSelf }: StaffRowProps) {
+export function StaffRow({ id, name, phoneLabel, roleLabel, active, isSelf, canManage, canToggle }: StaffRowProps) {
   const [editing, setEditing] = useState(false);
   const [phoneState, phoneAction, phonePending] = useActionState(updateStaffPhone, undefined);
   const [statusState, statusAction, statusPending] = useActionState(setStaffStatus, undefined);
@@ -135,7 +165,7 @@ export function StaffRow({ id, name, phoneLabel, roleLabel, active, isSelf }: St
             </Button>
           </div>
         </form>
-      ) : (
+      ) : !canManage ? null : (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <button
             type="button"
@@ -144,7 +174,7 @@ export function StaffRow({ id, name, phoneLabel, roleLabel, active, isSelf }: St
           >
             Ganti nomor HP
           </button>
-          {!isSelf && (
+          {!isSelf && canToggle && (
             <form
               action={statusAction}
               onSubmit={(e) => {

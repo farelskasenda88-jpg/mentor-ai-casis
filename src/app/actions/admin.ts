@@ -123,7 +123,7 @@ export async function updateStaffPhone(_prev: FormState, formData: FormData): Pr
   const { userId, phone } = parsed.data;
 
   const target = await db.user.findFirst({ where: { id: userId, role: { in: ["SUPERADMIN", "ADMIN", "PELATIH"] } } });
-  if (!target) return { message: "Akun tidak ditemukan." };
+  if (!target || (target.role === "SUPERADMIN" && actor.role !== "SUPERADMIN")) return { message: "Akun tidak ditemukan." };
   if (!canManageStaff(actor, target)) return { message: "Akun ini hanya bisa diubah oleh Super Admin." };
   if (target.phone === phone) return { errors: { phone: ["Nomor ini sama dengan nomor sekarang."] } };
 
@@ -162,7 +162,8 @@ export async function setStaffStatus(_prev: FormState, formData: FormData): Prom
   const result = await db.$transaction(
     async (tx) => {
       const target = await tx.user.findFirst({ where: { id: userId, role: { in: ["SUPERADMIN", "ADMIN", "PELATIH"] } } });
-      if (!target) return { ok: false as const, error: "Akun tidak ditemukan." };
+      if (!target || (target.role === "SUPERADMIN" && admin.role !== "SUPERADMIN"))
+        return { ok: false as const, error: "Akun tidak ditemukan." };
       if (target.role === "SUPERADMIN") return { ok: false as const, error: "Akun Super Admin (pemilik) tidak bisa dinonaktifkan." };
       if (!canManageStaff(admin, target)) return { ok: false as const, error: "Akun admin hanya bisa diatur oleh Super Admin." };
       if (action === "aktifkan") {

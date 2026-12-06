@@ -29,7 +29,10 @@ export async function createResetLink(_prev: ResetLinkState, formData: FormData)
     where: { phone },
     select: { id: true, name: true, role: true, status: true, phone: true },
   });
-  if (!target) return { errors: { phone: ["Tidak ada akun dengan nomor HP ini."] } };
+  // Akun Super Admin disembunyikan dari admin lain: diperlakukan seperti tidak ada.
+  if (!target || (target.role === "SUPERADMIN" && admin.role !== "SUPERADMIN")) {
+    return { errors: { phone: ["Tidak ada akun dengan nomor HP ini."] } };
+  }
   if (target.id === admin.id) {
     return { message: "Untuk akun Anda sendiri, pakai menu Ganti kata sandi (setelah masuk)." };
   }
