@@ -118,7 +118,7 @@ export default async function AdminPage() {
                   <span className="text-xs text-muted">
                     {KIND[w.assessment.kind as keyof typeof KIND] ?? "Latihan"}: {w.assessment.title}
                     {w.enrollment.classGroup && ` · ${w.enrollment.classGroup.name}`} · sisa{" "}
-                    {Math.max(0, Math.ceil((w.deadline.getTime() - Date.now()) / 60_000))} menit
+                    {w.minutesLeft} menit
                   </span>
                 </li>
               ))}

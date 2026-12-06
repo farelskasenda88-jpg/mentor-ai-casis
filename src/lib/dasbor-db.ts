@@ -22,7 +22,8 @@ export async function onlineUsers(where: Prisma.UserWhereInput = {}) {
 
 /** Siswa yang sedang mengerjakan kuis/try out (waktu belum habis dan belum dikumpulkan). */
 export async function workingNow(enrollment: Prisma.EnrollmentWhereInput = {}) {
-  return db.attempt.findMany({
+  const now = Date.now();
+  const rows = await db.attempt.findMany({
     where: { submittedAt: null, deadline: { gt: new Date() }, enrollment },
     select: {
       id: true,
@@ -35,6 +36,7 @@ export async function workingNow(enrollment: Prisma.EnrollmentWhereInput = {}) {
     orderBy: { startedAt: "desc" },
     take: 100,
   });
+  return rows.map((r) => ({ ...r, minutesLeft: Math.max(0, Math.ceil((r.deadline.getTime() - now) / 60_000)) }));
 }
 
 /** Peringkat siswa satu program (opsional satu kelas). Guru hanya melihat kelas yang dipegangnya. */

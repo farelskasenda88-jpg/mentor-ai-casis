@@ -5,6 +5,8 @@ import { requireRole } from "@/lib/auth";
 import { formatDateId } from "@/lib/date";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
+import { ONLINE_MINUTES, onlineUsers, programRanking, workingNow } from "@/lib/dasbor-db";
+import { formatScore } from "@/lib/penilaian";
 
 export const metadata: Metadata = { title: "Guru" };
 
@@ -13,15 +15,77 @@ export default async function PelatihPage() {
   const classes = await db.classGroup.findMany({
     where: { coaches: { some: { id: user.id } } },
     orderBy: [{ active: "desc" }, { name: "asc" }],
-    include: { program: { select: { slug: true, name: true } }, _count: { select: { enrollments: true } } },
+    include: { program: { select: { id: true, slug: true, name: true, placementPassScore: true } }, _count: { select: { enrollments: true } } },
   });
-  const ungraded = await db.attempt.count({
-    where: { needsGrading: true, enrollment: { classGroup: { coaches: { some: { id: user.id } } } } },
-  });
+  const myClasses = { classGroup: { coaches: { some: { id: user.id } } } };
+  const [ungraded, working, online, questionCount, assessmentCount] = await Promise.all([
+    db.attempt.count({ where: { needsGrading: true, enrollment: myClasses } }),
+    workingNow(myClasses),
+    onlineUsers({ role: "SISWA", enrollments: { some: myClasses } }),
+    db.question.count({ where: { active: true, program: { classGroups: { some: { coaches: { some: { id: user.id } } } } } } }),
+    db.assessment.count({ where: { active: true, program: { classGroups: { some: { coaches: { some: { id: user.id } } } } } } }),
+  ]);
+  // Ringkasan nilai per kelas: rata-rata nilai gabungan dan siswa yang belum mengerjakan apa pun.
+  const classStats = new Map(
+    await Promise.all(
+      classes.map(async (c) => {
+        const rows = await programRanking(c.program, user, c.id);
+        const scored = rows.filter((r) => r.overall != null);
+        const avg = scored.length ? scored.reduce((a, r) => a + r.overall!, 0) / scored.length : null;
+        return [c.id, { avg, notYet: rows.length - scored.length }] as const;
+      }),
+    ),
+  );
+  const totalStudents = classes.reduce((n, c) => n + c._count.enrollments, 0);
 
   return (
     <AppShell user={user} wide>
-      <h1 className="text-2xl font-extrabold">Kelas saya</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-extrabold">Kelas saya</h1>
+        {classes.length > 0 && (
+          <Link href="/admin/peringkat" className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold hover:border-brand-600">
+            Peringkat siswa
+          </Link>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {[
+          ["Kelas dipegang", classes.length],
+          ["Jumlah siswa", totalStudents],
+          [`Siswa online (${ONLINE_MINUTES} mnt)`, online.length],
+          ["Sedang mengerjakan", working.length],
+          ["Kuis & try out aktif", assessmentCount],
+        ].map(([label, value]) => (
+          <Card key={label} className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-muted">{label}</span>
+            <strong className="text-2xl">{value}</strong>
+          </Card>
+        ))}
+      </div>
+      {working.length > 0 && (
+        <Card className="flex flex-col gap-2">
+          <h2 className="font-bold">Sedang mengerjakan sekarang</h2>
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {working.map((w) => (
+              <li key={w.id} className="flex flex-col py-2">
+                <strong>{w.student.name}</strong>
+                <span className="text-xs text-muted">
+                  {w.assessment.title}
+                  {w.enrollment.classGroup && ` · ${w.enrollment.classGroup.name}`} · sisa{" "}
+                  {w.minutesLeft} menit
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {online.length > 0 && (
+        <p className="text-sm text-muted">
+          Siswa online: {online.slice(0, 30).map((o) => o.name).join(", ")}
+          {online.length > 30 && ", …"}
+        </p>
+      )}
+      <p className="text-xs text-muted">Bank soal program Anda berisi {questionCount} soal aktif.</p>
       {ungraded > 0 && <Notice tone="warn">{ungraded} pengerjaan berisi essay menunggu Anda nilai (buka Rekap nilai).</Notice>}
       {classes.length === 0 ? (
         <Notice tone="info">Anda belum memegang kelas. Minta admin menambahkan Anda di halaman kelas.</Notice>
@@ -37,6 +101,12 @@ export default async function PelatihPage() {
                     Program {c.program.name} ·{" "}
                     {c.mode === "ANGKATAN" ? `angkatan mulai ${c.startDate ? formatDateId(c.startDate) : "-"}` : "mandiri"} ·{" "}
                     {c._count.enrollments} siswa
+                  </span>
+                  <span className="text-sm">
+                    Rata-rata nilai kelas: <strong>{formatScore(classStats.get(c.id)?.avg ?? null)}</strong>
+                    {!!classStats.get(c.id)?.notYet && (
+                      <span className="text-muted"> · {classStats.get(c.id)!.notYet} siswa belum mengerjakan kuis/try out</span>
+                    )}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">

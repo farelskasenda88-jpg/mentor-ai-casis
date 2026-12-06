@@ -15,7 +15,13 @@ const KIND = { KUIS: "Kuis", TRYOUT: "Try out", MANUAL: "Tes dari guru" } as con
 export default async function NilaiSiswa() {
   const user = await requireRole("SISWA");
   const schedule = await loadStudentSchedule(user.id);
-  const header = <PageHeader title="Kuis & nilai" />;
+  const header = (
+    <PageHeader title="Kuis & nilai">
+      <Link href="/siswa/laporan" className="text-sm font-bold text-brand-600">
+        Lihat laporan belajar & peringkatku →
+      </Link>
+    </PageHeader>
+  );
 
   if (!schedule || schedule.missing.length) {
     return (
