@@ -4,7 +4,8 @@
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { createQuestion, importQuestions, setQuestionsActive, updateQuestion } from "@/app/actions/bank-soal";
-import { addRandomQuestions, createAssessment, setThresholds, updateAssessment } from "@/app/actions/kuis";
+import { addRandomQuestions, createAssessment, setPsikoLevel, setThresholds, updateAssessment } from "@/app/actions/kuis";
+import { PSIKO_ASPECTS, PSIKO_LEVELS, PSIKO_LEVEL_LABEL, PSIKO_WEIGHTS } from "@/lib/psikogram";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
 import { Button, Field, FieldError } from "@/components/ui";
@@ -200,7 +201,7 @@ export function QuestionManualForm({
           errors={err?.category}
         />
         <datalist id="m-categories">
-          {categories.map((c) => (
+          {[...new Set([...categories, "TWK", "TIU", "TKP", ...PSIKO_ASPECTS])].map((c) => (
             <option key={c} value={c} />
           ))}
         </datalist>
@@ -446,6 +447,49 @@ export function ThresholdForm({
         </button>
       </div>
       <Button disabled={pending}>{pending ? "Menyimpan…" : "Simpan ambang batas"}</Button>
+    </form>
+  );
+}
+
+/** Psikogram Polri: pilih jenjang; aspek = kategori soal. */
+export function PsikoLevelForm({ assessmentId, value, categories }: { assessmentId: string; value: string | null; categories: string[] }) {
+  const [state, action, pending] = useActionState(setPsikoLevel, undefined);
+  const [level, setLevel] = useState(value ?? "");
+  const have = new Set(categories.map((c) => c.trim().toLowerCase()));
+  const aspects = level ? PSIKO_WEIGHTS[level as keyof typeof PSIKO_WEIGHTS] : [];
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="assessmentId" value={assessmentId} />
+      <FormStatus state={state} />
+      <p className="text-xs text-muted">
+        Menurut PER AS SDM 3/2017: nilai tiap aspek (RS) diubah ke skala 20, diberi kategori B/CB/C/K/KS, dikali bobot, lalu
+        tabel posisi 1–85. MS bila minimal 61 dan tidak ada KS. Kategori soal harus sama dengan nama aspek.
+      </p>
+      <select
+        name="psikoLevel"
+        value={level}
+        onChange={(e) => setLevel(e.target.value)}
+        aria-label="Jenjang psikogram"
+        className="h-11 rounded-lg border border-[#c9d2e3] bg-white px-3"
+      >
+        <option value="">Tidak dipakai</option>
+        {PSIKO_LEVELS.map((l) => (
+          <option key={l} value={l}>
+            {PSIKO_LEVEL_LABEL[l]}
+          </option>
+        ))}
+      </select>
+      {aspects.length > 0 && (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          {aspects.map(([a, w]) => (
+            <li key={a} className={have.has(a.toLowerCase()) ? "text-ok-700" : "text-muted"}>
+              {have.has(a.toLowerCase()) ? "✓" : "–"} {a} · bobot {w}
+            </li>
+          ))}
+        </ul>
+      )}
+      {aspects.length > 0 && <p className="text-xs text-muted">✓ = ada soalnya di tes ini. Aspek tanpa soal dilewati (hasil = perkiraan).</p>}
+      <Button disabled={pending}>{pending ? "Menyimpan…" : "Simpan psikogram"}</Button>
     </form>
   );
 }

@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { PSIKO_LEVEL_LABEL, asPsikoLevel } from "@/lib/psikogram";
 import { logActivity } from "@/lib/aktivitas";
 import { canManageProgram } from "@/lib/akses";
 import { SUBJECTS } from "@/lib/jadwal";
@@ -292,4 +293,18 @@ export async function setThresholds(_prev: FormState, formData: FormData): Promi
   );
   refreshProgram(a.program.slug, a.id);
   return { ok: true, message: parsed.data.length ? "Ambang batas disimpan." : "Ambang batas dihapus." };
+}
+
+/** Pilih jenjang psikogram Polri untuk try out psikotes (kosong = tidak dipakai). */
+export async function setPsikoLevel(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const a = await db.assessment.findUnique({ where: { id: String(formData.get("assessmentId") ?? "") }, include: { program: true } });
+  if (!a || !(await canManageProgram(user, a.programId))) return { message: "Kuis tidak ditemukan." };
+  const raw = String(formData.get("psikoLevel") ?? "");
+  const level = asPsikoLevel(raw);
+  if (raw && !level) return { message: "Jenjang tidak dikenal." };
+  await db.assessment.update({ where: { id: a.id }, data: { psikoLevel: level } });
+  await logActivity(user, "kuis.psikogram", `Psikogram "${a.title}": ${level ? PSIKO_LEVEL_LABEL[level] : "tidak dipakai"}`);
+  refreshProgram(a.program.slug, a.id);
+  return { ok: true, message: level ? `Psikogram ${PSIKO_LEVEL_LABEL[level]} dipakai.` : "Psikogram tidak dipakai." };
 }

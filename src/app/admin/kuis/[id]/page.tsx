@@ -11,7 +11,8 @@ import { KIND_TEXT, itemOptions } from "@/lib/staf-db";
 import { removeAssessmentQuestion, toggleAssessment } from "@/app/actions/kuis";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
-import { AddQuestionsForm, AssessmentSettingsForm, ThresholdForm } from "../../tangan-forms";
+import { AddQuestionsForm, AssessmentSettingsForm, PsikoLevelForm, ThresholdForm } from "../../tangan-forms";
+import { asPsikoLevel, evaluatePsikogram, type PsikoResult } from "@/lib/psikogram";
 
 export const metadata: Metadata = { title: "Kuis" };
 
@@ -65,15 +66,17 @@ export default async function KuisDetail({
     }),
   ]);
   const thresholds = asThresholds(a.thresholds);
-  type Row = { name: string; best: number | null; skd: ThresholdResult | null; count: number; last: Date | null; open: boolean; grading: boolean };
+  const psikoLevel = asPsikoLevel(a.psikoLevel);
+  type Row = { name: string; best: number | null; skd: ThresholdResult | null; psiko: PsikoResult | null; count: number; last: Date | null; open: boolean; grading: boolean };
   const byStudent = new Map<string, Row>();
   for (const t of attempts) {
-    const s = byStudent.get(t.studentId) ?? { name: t.student.name, best: null, skd: null, count: 0, last: null, open: false, grading: false };
+    const s = byStudent.get(t.studentId) ?? { name: t.student.name, best: null, skd: null, psiko: null, count: 0, last: null, open: false, grading: false };
     s.count++;
     if (t.submittedAt) {
       if (s.best == null || (t.score ?? 0) > s.best) {
         s.best = t.score;
         s.skd = evaluateThresholds(t.breakdown as Breakdown | null, thresholds);
+        s.psiko = evaluatePsikogram(t.breakdown as Breakdown | null, psikoLevel);
       }
       if (!s.last || t.submittedAt > s.last) s.last = t.submittedAt;
       if (t.needsGrading) s.grading = true;
@@ -134,6 +137,7 @@ export default async function KuisDetail({
                     <th className="px-3 py-2">SISWA</th>
                     <th className="px-3 py-2">NILAI TERBAIK</th>
                     {thresholds.length > 0 && <th className="px-3 py-2">AMBANG BATAS</th>}
+                    {psikoLevel && <th className="px-3 py-2">PSIKOGRAM</th>}
                     <th className="px-3 py-2">PENGERJAAN</th>
                     <th className="px-3 py-2">TERAKHIR</th>
                   </tr>
@@ -155,6 +159,18 @@ export default async function KuisDetail({
                               </strong>
                               <span className="text-xs text-muted">{s.skd.rows.map((r) => `${r.category} ${r.got}`).join(" · ")}</span>
                             </span>
+                          ) : (
+                            "–"
+                          )}
+                        </td>
+                      )}
+                      {psikoLevel && (
+                        <td className="px-3 py-2">
+                          {s.psiko ? (
+                            <strong className={s.psiko.ms ? "text-ok-700" : "text-danger-600"}>
+                              {s.psiko.ms ? "MS" : "TMS"} · posisi {s.psiko.position}
+                              {s.psiko.partial && <span className="text-xs font-normal text-muted"> (perkiraan)</span>}
+                            </strong>
                           ) : (
                             "–"
                           )}
@@ -193,6 +209,14 @@ export default async function KuisDetail({
             <ThresholdForm
               assessmentId={a.id}
               value={thresholds}
+              categories={[...new Set(a.questions.map((q) => q.question.category))]}
+            />
+          </Card>
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-bold">Psikogram Polri</h2>
+            <PsikoLevelForm
+              assessmentId={a.id}
+              value={a.psikoLevel}
               categories={[...new Set(a.questions.map((q) => q.question.category))]}
             />
           </Card>

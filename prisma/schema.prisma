@@ -431,6 +431,8 @@ model Assessment {
   showReview      Boolean        @default(true) // tampilkan kunci & pembahasan setelah selesai
   /// Ambang batas per kategori/subtes, mis. SKD: [{ "category": "TWK", "min": 65 }, ...]. Kosong = tanpa ambang.
   thresholds      Json           @default("[]")
+  /// Psikogram Polri (PER AS SDM 3/2017): AKPOL | SIPSS | BINTARA | TAMTAMA. Kosong = tidak dipakai.
+  psikoLevel      String?
   active          Boolean        @default(true)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
