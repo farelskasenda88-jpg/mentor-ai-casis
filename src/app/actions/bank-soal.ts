@@ -12,7 +12,7 @@ import { canManageProgram } from "@/lib/akses";
 import { SUBJECTS } from "@/lib/jadwal";
 import { parseCsv } from "@/lib/silabus";
 import { readXlsx } from "@/lib/xlsx";
-import { LABELS, LEGACY_CATEGORY, fingerprint, imageKey, parseQuestionRows, referencedImages } from "@/lib/bank-soal";
+import { LABELS, LEGACY_CATEGORY, type OptionLabel, fingerprint, imageKey, parseQuestionRows, referencedImages } from "@/lib/bank-soal";
 import { MAX_IMAGE_BYTES, putFile, sniffType, storageReady } from "@/lib/storage";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
@@ -251,6 +251,15 @@ async function storeImage(file: FormDataEntryValue | null, programId: string, us
 
 /** Tambah satu soal lewat formulir (untuk guru yang tidak memakai file Excel). */
 export async function createQuestion(_prev: FormState, formData: FormData): Promise<FormState> {
+  return saveQuestion(formData, null);
+}
+
+/** Ubah soal yang sudah ada (teks, kunci, bobot, poin tiap pilihan, gambar). */
+export async function updateQuestion(_prev: FormState, formData: FormData): Promise<FormState> {
+  return saveQuestion(formData, String(formData.get("id") ?? ""));
+}
+
+async function saveQuestion(formData: FormData, editId: string | null): Promise<FormState> {
   const user = await requireRole("ADMIN", "PELATIH");
   const parsed = ManualSchema.safeParse({
     programId: formData.get("programId"),
@@ -265,17 +274,22 @@ export async function createQuestion(_prev: FormState, formData: FormData): Prom
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const d = parsed.data;
+  const existing = editId ? await db.question.findUnique({ where: { id: editId } }) : null;
+  if (editId && (!existing || existing.programId !== d.programId)) return { message: "Soal tidak ditemukan." };
   const program = await db.program.findUnique({ where: { id: d.programId } });
   if (!program || !(await canManageProgram(user, d.programId))) return { message: "Program tidak ditemukan." };
+  const oldOptions = existing ? asStoredOptions(existing.options) : [];
 
   // Pilihan A–E: teks dan/atau gambar; untuk soal berpoin juga poin tiap pilihan.
   const raw = LABELS.map((label) => {
     const img = formData.get(`img${label}`);
+    const keepOld = formData.get(`hapusImg${label}`) !== "on" ? (oldOptions.find((o) => o.label === label)?.imageId ?? null) : null;
     return {
       label,
       text: String(formData.get(`opt${label}`) ?? "").trim().slice(0, 1000),
       img,
-      hasImg: img instanceof File && img.size > 0,
+      hasImg: (img instanceof File && img.size > 0) || !!keepOld,
+      oldImageId: keepOld,
       pts: String(formData.get(`pts${label}`) ?? "").trim(),
     };
   });
@@ -305,39 +319,61 @@ export async function createQuestion(_prev: FormState, formData: FormData): Prom
   }
   if (Object.keys(errors).length) return { errors };
 
-  const qImg = await storeImage(formData.get("image"), d.programId, user.id, "soal");
-  if (qImg.error) return { errors: { image: [qImg.error] } };
-  const options = [];
+  const keepQImage = existing && formData.get("hapusImage") !== "on" ? existing.imageId : null;
+  const newQImg = await storeImage(formData.get("image"), d.programId, user.id, "soal");
+  if (newQImg.error) return { errors: { image: [newQImg.error] } };
+  const qImageId = newQImg.id ?? keepQImage;
+  const options: { label: OptionLabel; text: string; imageId: string | null; points?: number }[] = [];
+  let uploadedAny = !!newQImg.id;
   for (const o of filled) {
-    const img = o.hasImg ? await storeImage(o.img, d.programId, user.id, `pilihan ${o.label}`) : { id: null };
+    const img = o.img instanceof File && o.img.size > 0 ? await storeImage(o.img, d.programId, user.id, `pilihan ${o.label}`) : { id: null };
     if (img.error) return { errors: { options: [img.error] } };
-    options.push({ label: o.label, text: o.text, imageId: img.id ?? null, ...(points.has(o.label) ? { points: points.get(o.label) } : {}) });
+    if (img.id) uploadedAny = true;
+    options.push({
+      label: o.label,
+      text: o.text,
+      imageId: img.id ?? o.oldImageId,
+      ...(points.has(o.label) ? { points: points.get(o.label) } : {}),
+    });
+  }
+  const data = {
+    subject: d.subject,
+    category: d.category,
+    type: d.type,
+    text: d.text,
+    imageId: qImageId,
+    options,
+    answer,
+    explanation: d.explanation || null,
+    weight: d.weight,
+  };
+
+  if (existing) {
+    // Sidik soal tidak diubah supaya impor ulang file lama tetap mengenali soal ini.
+    // Soal yang masih menunggu gambar tetap nonaktif sampai gambarnya lengkap.
+    // Bila guru mengunggah gambar lewat formulir ini, tanda "menunggu gambar" dihapus.
+    const stillMissing = uploadedAny ? [] : existing.missingImages;
+    await db.question.update({
+      where: { id: existing.id },
+      data: { ...data, missingImages: stillMissing, active: d.active && !stillMissing.length },
+    });
+    await logActivity(user, "soal.ubah", `Mengubah satu soal ${d.category} di ${program.name}`);
+    revalidatePath(`/admin/program/${program.slug}/soal`);
+    return { ok: true, message: stillMissing.length ? "Perubahan tersimpan. Soal masih menunggu gambar, jadi tetap nonaktif." : "Perubahan tersimpan." };
   }
 
   // Sidik soal (pencegah dobel). Soal bergambar ikut memakai id gambarnya, supaya soal gambar dengan teks sama tidak dianggap dobel.
-  const imageIds = [qImg.id, ...options.map((o) => o.imageId)].filter(Boolean).join(",");
+  const imageIds = [qImageId, ...options.map((o) => o.imageId)].filter(Boolean).join(",");
   const fp = fingerprint({ text: d.text + (imageIds ? ` [gambar ${imageIds}]` : ""), options }, d.category);
   const dup = await db.question.findUnique({ where: { programId_fingerprint: { programId: d.programId, fingerprint: fp } } });
   if (dup) return { message: "Soal yang sama persis sudah ada di bank soal program ini." };
 
-  await db.question.create({
-    data: {
-      programId: d.programId,
-      subject: d.subject,
-      category: d.category,
-      type: d.type,
-      text: d.text,
-      imageId: qImg.id ?? null,
-      options,
-      answer,
-      explanation: d.explanation || null,
-      weight: d.weight,
-      active: d.active,
-      source: "Input manual",
-      fingerprint: fp,
-    },
-  });
+  await db.question.create({ data: { ...data, programId: d.programId, active: d.active, source: "Input manual", fingerprint: fp } });
   await logActivity(user, "soal.tambah", `Menambah satu soal ${d.category} secara manual di ${program.name}`);
   revalidatePath(`/admin/program/${program.slug}/soal`);
   return { ok: true, message: `Soal tersimpan${d.active ? " dan langsung aktif" : " (nonaktif)"}. Formulir siap untuk soal berikutnya.` };
+}
+
+function asStoredOptions(v: unknown): { label: string; imageId?: string | null }[] {
+  return Array.isArray(v) ? (v as { label: string; imageId?: string | null }[]) : [];
 }

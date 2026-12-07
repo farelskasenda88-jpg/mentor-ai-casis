@@ -3,7 +3,7 @@
 // Formulir langkah 4 "Tangan": bank soal, kuis/try out, bahan belajar, nilai.
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
-import { createQuestion, importQuestions, setQuestionsActive } from "@/app/actions/bank-soal";
+import { createQuestion, importQuestions, setQuestionsActive, updateQuestion } from "@/app/actions/bank-soal";
 import { addRandomQuestions, createAssessment, updateAssessment } from "@/app/actions/kuis";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
@@ -118,12 +118,43 @@ const IMG_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 const areaCls = "rounded-xl border border-[#c9d2e3] bg-white p-3 text-base";
 
 /** Tambah satu soal secara manual (untuk guru yang tidak memakai file Excel). */
-export function QuestionManualForm({ programId, categories }: { programId: string; categories: string[] }) {
+export type QuestionInitial = {
+  id: string;
+  subject: string;
+  category: string;
+  type: (typeof TYPE_OPTIONS)[number][0];
+  text: string;
+  imageId: string | null;
+  options: { label: string; text: string; imageId?: string | null; points?: number | null }[];
+  answer: string | null;
+  explanation: string | null;
+  weight: number;
+  active: boolean;
+};
+
+export function QuestionManualForm({
+  programId,
+  categories,
+  initial,
+}: {
+  programId: string;
+  categories: string[];
+  /** Diisi = formulir "Ubah soal". */
+  initial?: QuestionInitial;
+}) {
   const [state, setState] = useState<Awaited<ReturnType<typeof createQuestion>>>(undefined);
   const [pending, start] = useTransition();
-  const [type, setType] = useState<(typeof TYPE_OPTIONS)[number][0]>("PG");
+  const [type, setType] = useState<(typeof TYPE_OPTIONS)[number][0]>(initial?.type ?? "PG");
   const ref = useRef<HTMLFormElement>(null);
   const err = state?.errors;
+  const opt = (l: string) => initial?.options.find((o) => o.label === l);
+  const keys = new Set((initial?.answer ?? "").split(","));
+  // Isi poin cepat untuk soal berpoin (mis. TKP: 5-4-3-2-1).
+  const fillPoints = (vals: number[]) =>
+    OPTION_LABELS.forEach((l, i) => {
+      const el = ref.current?.querySelector<HTMLInputElement>(`input[name=pts${l}]`);
+      if (el) el.value = String(vals[i]);
+    });
   return (
     <form
       ref={ref}
@@ -132,9 +163,10 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         start(async () => {
-          const res = await createQuestion(undefined, fd);
+          const res = await (initial ? updateQuestion : createQuestion)(undefined, fd);
           setState(res);
-          if (!res?.ok || !ref.current) return;
+          if (initial) window.scrollTo({ top: 0, behavior: "smooth" });
+          if (!res?.ok || !ref.current || initial) return;
           const keep = ["programId", "subject", "category", "type", "weight", "active"];
           for (const el of [...ref.current.elements] as HTMLInputElement[]) {
             if (!el.name || keep.includes(el.name)) continue;
@@ -147,16 +179,26 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
       className="flex flex-col gap-3"
     >
       <input type="hidden" name="programId" value={programId} />
+      {initial && <input type="hidden" name="id" value={initial.id} />}
       <FormStatus state={state} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Select label="Bidang" name="subject" id="m-subject" defaultValue="PSIKOTES" errors={err?.subject}>
+        <Select label="Bidang" name="subject" id="m-subject" defaultValue={initial?.subject ?? "PSIKOTES"} errors={err?.subject}>
           {SUBJECT_OPTIONS.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
           ))}
         </Select>
-        <Field label="Kategori" name="category" id="m-category" placeholder="Kecerdasan" list="m-categories" required errors={err?.category} />
+        <Field
+          label="Kategori"
+          name="category"
+          id="m-category"
+          placeholder="Kecerdasan"
+          list="m-categories"
+          defaultValue={initial?.category}
+          required
+          errors={err?.category}
+        />
         <datalist id="m-categories">
           {categories.map((c) => (
             <option key={c} value={c} />
@@ -185,17 +227,24 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
         <label htmlFor="m-text" className="text-sm font-semibold">
           Pertanyaan
         </label>
-        <textarea id="m-text" name="text" rows={4} required className={areaCls} />
+        <textarea id="m-text" name="text" rows={4} required defaultValue={initial?.text} className={areaCls} />
         <FieldError messages={err?.text} />
       </div>
-      <FileField label="Gambar soal (boleh kosong)" name="image" accept={IMG_ACCEPT} hint="Mis. peta atau deret gambar. Maks. 1 MB." errors={err?.image} />
+      {initial?.imageId && <CurrentImage id={initial.imageId} name="hapusImage" label="gambar soal" />}
+      <FileField
+        label={initial?.imageId ? "Ganti gambar soal (boleh kosong)" : "Gambar soal (boleh kosong)"}
+        name="image"
+        accept={IMG_ACCEPT}
+        hint="Mis. peta atau deret gambar. Maks. 1 MB."
+        errors={err?.image}
+      />
 
       {type === "ESSAY" ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="m-essay" className="text-sm font-semibold">
             Contoh jawaban (boleh kosong)
           </label>
-          <textarea id="m-essay" name="essayAnswer" rows={3} className={areaCls} />
+          <textarea id="m-essay" name="essayAnswer" rows={3} defaultValue={initial?.type === "ESSAY" ? (initial.answer ?? "") : ""} className={areaCls} />
         </div>
       ) : (
         <fieldset className="flex flex-col gap-2">
@@ -206,18 +255,47 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
                 ? "· klik bulatan di depan kunci jawaban"
                 : type === "PG_KOMPLEKS"
                   ? "· centang semua kunci jawaban"
-                  : "· isi poin tiap pilihan"}
+                  : "· isi poin tiap pilihan, tidak ada jawaban salah"}
             </span>
           </legend>
+          {type === "POIN" && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted">Isi cepat:</span>
+              <button type="button" onClick={() => fillPoints([5, 4, 3, 2, 1])} className="h-9 rounded-lg border border-[#c9d2e3] bg-white px-3 font-semibold">
+                A=5 … E=1
+              </button>
+              <button type="button" onClick={() => fillPoints([1, 2, 3, 4, 5])} className="h-9 rounded-lg border border-[#c9d2e3] bg-white px-3 font-semibold">
+                A=1 … E=5
+              </button>
+              <span className="text-muted">lalu sesuaikan bila perlu.</span>
+            </div>
+          )}
           {OPTION_LABELS.map((l) => (
             <div key={l} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2">
-              {type === "PG" && <input type="radio" name="answer" value={l} aria-label={`Kunci ${l}`} className="size-5 accent-ok-700" />}
+              {type === "PG" && (
+                <input
+                  type="radio"
+                  name="answer"
+                  value={l}
+                  defaultChecked={initial?.type === "PG" && keys.has(l)}
+                  aria-label={`Kunci ${l}`}
+                  className="size-5 accent-ok-700"
+                />
+              )}
               {type === "PG_KOMPLEKS" && (
-                <input type="checkbox" name="answers" value={l} aria-label={`Kunci ${l}`} className="size-5 accent-ok-700" />
+                <input
+                  type="checkbox"
+                  name="answers"
+                  value={l}
+                  defaultChecked={initial?.type === "PG_KOMPLEKS" && keys.has(l)}
+                  aria-label={`Kunci ${l}`}
+                  className="size-5 accent-ok-700"
+                />
               )}
               <span className="w-5 text-center font-extrabold">{l}</span>
               <input
                 name={`opt${l}`}
+                defaultValue={opt(l)?.text ?? ""}
                 aria-label={`Pilihan ${l}`}
                 placeholder={l === "A" || l === "B" ? "Wajib diisi" : "Boleh kosong"}
                 className="h-11 min-w-40 grow rounded-lg border border-[#c9d2e3] px-3 text-base"
@@ -225,6 +303,7 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
               {type === "POIN" && (
                 <input
                   name={`pts${l}`}
+                  defaultValue={opt(l)?.points ?? ""}
                   type="number"
                   min={0}
                   max={100}
@@ -233,6 +312,7 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
                   className="h-11 w-20 rounded-lg border border-[#c9d2e3] px-2 text-base"
                 />
               )}
+              {opt(l)?.imageId && <CurrentImage id={opt(l)!.imageId!} name={`hapusImg${l}`} label={`gambar ${l}`} small />}
               <input
                 type="file"
                 name={`img${l}`}
@@ -251,14 +331,36 @@ export function QuestionManualForm({ programId, categories }: { programId: strin
         <label htmlFor="m-explanation" className="text-sm font-semibold">
           Pembahasan (boleh kosong)
         </label>
-        <textarea id="m-explanation" name="explanation" rows={3} className={areaCls} />
+        <textarea id="m-explanation" name="explanation" rows={3} defaultValue={initial?.explanation ?? ""} className={areaCls} />
       </div>
       <div className="grid grid-cols-2 items-end gap-3">
-        <Field label="Bobot" name="weight" id="m-weight" type="number" min={1} max={100} defaultValue={1} errors={err?.weight} />
-        <Check name="active" label="Langsung aktif" defaultChecked />
+        <Field
+          label="Bobot (nilai jawaban benar)"
+          name="weight"
+          id="m-weight"
+          type="number"
+          min={1}
+          max={100}
+          defaultValue={initial?.weight ?? 1}
+          hint={type === "POIN" ? "Soal berpoin memakai poin tiap pilihan." : "SKD: TWK & TIU = 5."}
+          errors={err?.weight}
+        />
+        <Check name="active" label={initial ? "Aktif" : "Langsung aktif"} defaultChecked={initial?.active ?? true} />
       </div>
-      <Button disabled={pending}>{pending ? "Menyimpan…" : "Simpan soal"}</Button>
+      <Button disabled={pending}>{pending ? "Menyimpan…" : initial ? "Simpan perubahan" : "Simpan soal"}</Button>
     </form>
+  );
+}
+
+function CurrentImage({ id, name, label, small }: { id: string; name: string; label: string; small?: boolean }) {
+  return (
+    <span className="flex items-center gap-2 text-xs">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/berkas/${id}`} alt={`${label} sekarang`} className={`${small ? "h-10" : "h-24"} rounded border border-line`} />
+      <label className="flex items-center gap-1 text-muted">
+        <input type="checkbox" name={name} className="size-4" /> hapus
+      </label>
+    </span>
   );
 }
 
