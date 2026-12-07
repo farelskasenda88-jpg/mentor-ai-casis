@@ -6,12 +6,12 @@ import { requireRole } from "@/lib/auth";
 import { canManageProgram } from "@/lib/akses";
 import { SUBJECT_LABEL } from "@/lib/jadwal";
 import { asOptions, finalizeExpired } from "@/lib/kuis-db";
-import { formatScore } from "@/lib/penilaian";
+import { asThresholds, evaluateThresholds, formatScore, type Breakdown, type ThresholdResult } from "@/lib/penilaian";
 import { KIND_TEXT, itemOptions } from "@/lib/staf-db";
 import { removeAssessmentQuestion, toggleAssessment } from "@/app/actions/kuis";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
-import { AddQuestionsForm, AssessmentSettingsForm } from "../../tangan-forms";
+import { AddQuestionsForm, AssessmentSettingsForm, ThresholdForm } from "../../tangan-forms";
 
 export const metadata: Metadata = { title: "Kuis" };
 
@@ -64,12 +64,17 @@ export default async function KuisDetail({
       take: 300,
     }),
   ]);
-  const byStudent = new Map<string, { name: string; best: number | null; count: number; last: Date | null; open: boolean; grading: boolean }>();
+  const thresholds = asThresholds(a.thresholds);
+  type Row = { name: string; best: number | null; skd: ThresholdResult | null; count: number; last: Date | null; open: boolean; grading: boolean };
+  const byStudent = new Map<string, Row>();
   for (const t of attempts) {
-    const s = byStudent.get(t.studentId) ?? { name: t.student.name, best: null, count: 0, last: null, open: false, grading: false };
+    const s = byStudent.get(t.studentId) ?? { name: t.student.name, best: null, skd: null, count: 0, last: null, open: false, grading: false };
     s.count++;
     if (t.submittedAt) {
-      if (s.best == null || (t.score ?? 0) > s.best) s.best = t.score;
+      if (s.best == null || (t.score ?? 0) > s.best) {
+        s.best = t.score;
+        s.skd = evaluateThresholds(t.breakdown as Breakdown | null, thresholds);
+      }
       if (!s.last || t.submittedAt > s.last) s.last = t.submittedAt;
       if (t.needsGrading) s.grading = true;
     } else s.open = true;
@@ -128,6 +133,7 @@ export default async function KuisDetail({
                   <tr>
                     <th className="px-3 py-2">SISWA</th>
                     <th className="px-3 py-2">NILAI TERBAIK</th>
+                    {thresholds.length > 0 && <th className="px-3 py-2">AMBANG BATAS</th>}
                     <th className="px-3 py-2">PENGERJAAN</th>
                     <th className="px-3 py-2">TERAKHIR</th>
                   </tr>
@@ -140,6 +146,20 @@ export default async function KuisDetail({
                         {formatScore(s.best)}
                         {s.grading && <span className="text-xs text-warn-800"> · essay belum dinilai</span>}
                       </td>
+                      {thresholds.length > 0 && (
+                        <td className="px-3 py-2">
+                          {s.skd ? (
+                            <span className="flex flex-col">
+                              <strong className={s.skd.pass ? "text-ok-700" : "text-danger-600"}>
+                                {s.skd.pass ? "Lulus" : "Tidak lulus"} · {s.skd.got}
+                              </strong>
+                              <span className="text-xs text-muted">{s.skd.rows.map((r) => `${r.category} ${r.got}`).join(" · ")}</span>
+                            </span>
+                          ) : (
+                            "–"
+                          )}
+                        </td>
+                      )}
                       <td className="px-3 py-2">
                         {s.count}
                         {s.open && <span className="text-xs text-muted"> · sedang mengerjakan</span>}
@@ -166,6 +186,14 @@ export default async function KuisDetail({
                 shuffle: a.shuffle,
                 showReview: a.showReview,
               }}
+            />
+          </Card>
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-bold">Ambang batas &amp; kelulusan</h2>
+            <ThresholdForm
+              assessmentId={a.id}
+              value={thresholds}
+              categories={[...new Set(a.questions.map((q) => q.question.category))]}
             />
           </Card>
           <Card className="flex flex-col gap-3">

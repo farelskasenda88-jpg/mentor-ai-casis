@@ -262,3 +262,34 @@ export async function submitQuiz(attemptId: string, answers: unknown): Promise<v
   revalidatePath("/siswa/nilai");
     redirect(`/siswa/hasil/${t.id}`);
 }
+
+const ThresholdRowsSchema = z
+  .array(z.object({ category: z.string().trim().min(1).max(60), min: z.number().int().min(0).max(100000) }))
+  .max(10);
+
+/** Simpan ambang batas per subtes (mis. SKD: TWK 65, TIU 80, TKP 156). Baris kosong diabaikan. */
+export async function setThresholds(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const a = await db.assessment.findUnique({ where: { id: String(formData.get("assessmentId") ?? "") }, include: { program: true } });
+  if (!a || !(await canManageProgram(user, a.programId))) return { message: "Kuis tidak ditemukan." };
+  const cats = formData.getAll("tCategory").map((v) => String(v).trim());
+  const mins = formData.getAll("tMin").map((v) => String(v).trim());
+  const rows: { category: string; min: number }[] = [];
+  for (let i = 0; i < cats.length; i++) {
+    if (!cats[i] && !mins[i]) continue;
+    const min = Number(mins[i]);
+    if (!cats[i] || mins[i] === "" || !Number.isInteger(min) || min < 0)
+      return { message: `Baris ${i + 1}: isi nama subtes dan ambang berupa angka bulat.` };
+    rows.push({ category: cats[i], min });
+  }
+  const parsed = ThresholdRowsSchema.safeParse(rows);
+  if (!parsed.success) return { message: "Ambang batas tidak valid." };
+  await db.assessment.update({ where: { id: a.id }, data: { thresholds: parsed.data } });
+  await logActivity(
+    user,
+    "kuis.ambang",
+    `Mengatur ambang batas "${a.title}": ${parsed.data.map((r) => `${r.category} ${r.min}`).join(", ") || "tanpa ambang"}`,
+  );
+  refreshProgram(a.program.slug, a.id);
+  return { ok: true, message: parsed.data.length ? "Ambang batas disimpan." : "Ambang batas dihapus." };
+}

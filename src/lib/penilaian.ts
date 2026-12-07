@@ -156,3 +156,42 @@ export function formatScore(n: number | null | undefined): string {
   if (n == null) return "–";
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
 }
+
+// ---------- ambang batas per subtes (mis. SKD) ----------
+
+export type Threshold = { category: string; min: number };
+
+/** Ambang SKD sekolah kedinasan, KepmenPANRB No. 406 Tahun 2026. */
+export const SKD_THRESHOLDS: Threshold[] = [
+  { category: "TWK", min: 65 },
+  { category: "TIU", min: 80 },
+  { category: "TKP", min: 156 },
+];
+
+export function asThresholds(v: unknown): Threshold[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter(
+    (t): t is Threshold =>
+      !!t && typeof t.category === "string" && t.category.trim() !== "" && typeof t.min === "number" && Number.isFinite(t.min),
+  );
+}
+
+export type ThresholdRow = { category: string; got: number; max: number; min: number; pass: boolean };
+export type ThresholdResult = { rows: ThresholdRow[]; got: number; max: number; pass: boolean };
+
+/** Nilai mentah tiap subtes dibandingkan ambangnya. Lulus hanya bila SEMUA subtes memenuhi ambang. */
+export function evaluateThresholds(b: Breakdown | null | undefined, thresholds: Threshold[]): ThresholdResult | null {
+  if (!thresholds.length) return null;
+  const entries = Object.entries(b ?? {});
+  const rows = thresholds.map((t) => {
+    const hit = entries.find(([c]) => c.trim().toLowerCase() === t.category.trim().toLowerCase());
+    const got = hit ? hit[1].got : 0;
+    return { category: t.category, got, max: hit ? hit[1].max : 0, min: t.min, pass: got >= t.min };
+  });
+  return {
+    rows,
+    got: rows.reduce((n, r) => n + r.got, 0),
+    max: rows.reduce((n, r) => n + r.max, 0),
+    pass: rows.every((r) => r.pass),
+  };
+}

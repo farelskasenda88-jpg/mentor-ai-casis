@@ -4,7 +4,7 @@
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { createQuestion, importQuestions, setQuestionsActive, updateQuestion } from "@/app/actions/bank-soal";
-import { addRandomQuestions, createAssessment, updateAssessment } from "@/app/actions/kuis";
+import { addRandomQuestions, createAssessment, setThresholds, updateAssessment } from "@/app/actions/kuis";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
 import { Button, Field, FieldError } from "@/components/ui";
@@ -361,6 +361,92 @@ function CurrentImage({ id, name, label, small }: { id: string; name: string; la
         <input type="checkbox" name={name} className="size-4" /> hapus
       </label>
     </span>
+  );
+}
+
+/** Ambang batas per subtes. Nama subtes = kategori soal (mis. TWK, TIU, TKP). */
+export function ThresholdForm({
+  assessmentId,
+  value,
+  categories,
+}: {
+  assessmentId: string;
+  value: { category: string; min: number }[];
+  categories: string[];
+}) {
+  const [state, action, pending] = useActionState(setThresholds, undefined);
+  const [rows, setRows] = useState(() => {
+    const r = value.map((v) => ({ category: v.category, min: String(v.min) }));
+    while (r.length < 3) r.push({ category: "", min: "" });
+    return r;
+  });
+  const set = (i: number, k: "category" | "min", v: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="assessmentId" value={assessmentId} />
+      <FormStatus state={state} />
+      <p className="text-xs text-muted">
+        Nama subtes harus sama dengan kategori soal. Siswa dinyatakan lulus bila nilai setiap subtes mencapai ambangnya.
+      </p>
+      <button
+        type="button"
+        onClick={() =>
+          setRows([
+            { category: "TWK", min: "65" },
+            { category: "TIU", min: "80" },
+            { category: "TKP", min: "156" },
+          ])
+        }
+        className="h-10 rounded-lg border border-[#c9d2e3] bg-white px-3 text-sm font-semibold"
+      >
+        Pakai ambang SKD (TWK 65 · TIU 80 · TKP 156)
+      </button>
+      <datalist id="t-categories">
+        {categories.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-[1fr_6rem] gap-2">
+          <input
+            name="tCategory"
+            value={r.category}
+            onChange={(e) => set(i, "category", e.target.value)}
+            list="t-categories"
+            placeholder="Subtes, mis. TWK"
+            aria-label={`Subtes ${i + 1}`}
+            className="h-11 rounded-lg border border-[#c9d2e3] px-3 text-base"
+          />
+          <input
+            name="tMin"
+            value={r.min}
+            onChange={(e) => set(i, "min", e.target.value)}
+            type="number"
+            min={0}
+            placeholder="Ambang"
+            aria-label={`Ambang subtes ${i + 1}`}
+            className="h-11 rounded-lg border border-[#c9d2e3] px-3 text-base"
+          />
+        </div>
+      ))}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setRows((rs) => [...rs, { category: "", min: "" }])}
+          className="h-10 grow rounded-lg border border-[#c9d2e3] bg-white text-sm font-semibold"
+        >
+          + Tambah baris
+        </button>
+        <button
+          type="button"
+          onClick={() => setRows([{ category: "", min: "" }, { category: "", min: "" }, { category: "", min: "" }])}
+          className="h-10 grow rounded-lg border border-[#c9d2e3] bg-white text-sm font-semibold"
+        >
+          Kosongkan
+        </button>
+      </div>
+      <Button disabled={pending}>{pending ? "Menyimpan…" : "Simpan ambang batas"}</Button>
+    </form>
   );
 }
 

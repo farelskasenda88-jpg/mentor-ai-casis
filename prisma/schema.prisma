@@ -429,6 +429,8 @@ model Assessment {
   maxAttempts     Int            @default(1) // 0 = boleh diulang tanpa batas
   shuffle         Boolean        @default(true)
   showReview      Boolean        @default(true) // tampilkan kunci & pembahasan setelah selesai
+  /// Ambang batas per kategori/subtes, mis. SKD: [{ "category": "TWK", "min": 65 }, ...]. Kosong = tanpa ambang.
+  thresholds      Json           @default("[]")
   active          Boolean        @default(true)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
