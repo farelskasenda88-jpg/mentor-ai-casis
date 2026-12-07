@@ -200,10 +200,15 @@ export default async function BankSoalPage({
                       bobot {q.weight}
                       {hasImage && " · bergambar"} · dipakai di {q._count.assessments} kuis
                     </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${q.active ? "bg-ok-50 text-ok-700" : "bg-surface text-muted"}`}
-                    >
-                      {q.active ? "Aktif" : "Nonaktif"}
+                    <span className="flex items-center gap-3">
+                      <Link href={`/admin/program/${program.slug}/soal/${q.id}`} className="text-sm font-semibold text-brand-600 underline">
+                        Ubah
+                      </Link>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-bold ${q.active ? "bg-ok-50 text-ok-700" : "bg-surface text-muted"}`}
+                      >
+                        {q.active ? "Aktif" : "Nonaktif"}
+                      </span>
                     </span>
                   </div>
                   {q.missingImages.length > 0 && (
