@@ -10,6 +10,7 @@ import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
 import { Button, Field, FieldError } from "@/components/ui";
 import { Check, FileField, FormStatus, Select } from "@/components/form-bits";
+import { ImagePicker } from "./image-picker";
 
 const SUBJECT_OPTIONS = [
   ["AKADEMIK", "Akademik"],
@@ -109,13 +110,37 @@ export function QuestionBulkForm({ children, count }: { children: ReactNode; cou
 }
 
 const TYPE_OPTIONS = [
-  ["PG", "Pilihan ganda (1 jawaban benar)"],
-  ["PG_KOMPLEKS", "PG kompleks (lebih dari 1 jawaban benar)"],
-  ["POIN", "Berpoin (tiap pilihan punya poin, mis. kepribadian)"],
-  ["ESSAY", "Essay (dinilai guru)"],
+  ["PG", "Pilihan ganda", "Satu jawaban benar. Contoh: TWK, TIU, pengetahuan umum."],
+  ["PG_KOMPLEKS", "PG kompleks", "Jawaban benar lebih dari satu."],
+  ["POIN", "Berpoin", "Tiap pilihan punya poin (mis. 1–5), tidak ada yang salah. Contoh: TKP, kepribadian."],
+  ["ESSAY", "Essay", "Siswa menulis jawaban sendiri, guru yang menilai."],
 ] as const;
+
+/** Satu langkah bernomor di formulir soal, supaya guru pemula tahu urutannya. */
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
+      <h3 className="flex items-center gap-2 font-extrabold">
+        <span className="flex size-7 items-center justify-center rounded-full bg-brand-600 text-sm text-white">{n}</span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** Gambar pilihan jawaban: disembunyikan di balik tombol kecil agar baris tetap rapi. */
+function OptionImage({ label, current }: { label: string; current?: string | null }) {
+  const [open, setOpen] = useState(Boolean(current));
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="self-start text-xs font-semibold text-brand-600 underline">
+        + Tambah gambar untuk pilihan {label}
+      </button>
+    );
+  return <ImagePicker name={`img${label}`} label={`gambar pilihan ${label}`} current={current} deleteName={`hapusImg${label}`} small />;
+}
 const OPTION_LABELS = ["A", "B", "C", "D", "E"] as const;
-const IMG_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 const areaCls = "rounded-xl border border-[#c9d2e3] bg-white p-3 text-base";
 
 /** Tambah satu soal secara manual (untuk guru yang tidak memakai file Excel). */
@@ -174,6 +199,7 @@ export function QuestionManualForm({
             if (el.type === "checkbox" || el.type === "radio") el.checked = false;
             else el.value = "";
           }
+          ref.current.dispatchEvent(new Event("bersihkan"));
           ref.current.querySelector<HTMLTextAreaElement>("textarea[name=text]")?.focus();
         });
       }}
@@ -182,186 +208,172 @@ export function QuestionManualForm({
       <input type="hidden" name="programId" value={programId} />
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <FormStatus state={state} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Select label="Bidang" name="subject" id="m-subject" defaultValue={initial?.subject ?? "PSIKOTES"} errors={err?.subject}>
-          {SUBJECT_OPTIONS.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
+      <Step n={1} title="Pilih jenis soal">
+        <div role="radiogroup" aria-label="Jenis soal" className="grid gap-2 sm:grid-cols-2">
+          {TYPE_OPTIONS.map(([v, l, d]) => (
+            <label
+              key={v}
+              className={`flex cursor-pointer gap-3 rounded-xl border-2 p-3 ${type === v ? "border-brand-600 bg-brand-50" : "border-line bg-white"}`}
+            >
+              <input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} className="mt-1 size-5 accent-brand-600" />
+              <span className="flex flex-col">
+                <span className="font-bold">{l}</span>
+                <span className="text-xs text-muted">{d}</span>
+              </span>
+            </label>
           ))}
-        </Select>
-        <Field
-          label="Kategori"
-          name="category"
-          id="m-category"
-          placeholder="Kecerdasan"
-          list="m-categories"
-          defaultValue={initial?.category}
-          required
-          errors={err?.category}
-        />
-        <datalist id="m-categories">
-          {[...new Set([...categories, "TWK", "TIU", "TKP", ...PSIKO_ASPECTS])].map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="m-type" className="text-sm font-semibold">
-            Jenis soal
-          </label>
-          <select
-            id="m-type"
-            name="type"
-            value={type}
-            onChange={(e) => setType(e.target.value as typeof type)}
-            className="h-12 rounded-xl border border-[#c9d2e3] bg-white px-3"
-          >
-            {TYPE_OPTIONS.map(([v, l]) => (
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select label="Bidang" name="subject" id="m-subject" defaultValue={initial?.subject ?? "PSIKOTES"} errors={err?.subject}>
+            {SUBJECT_OPTIONS.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
             ))}
-          </select>
+          </Select>
+          <Field
+            label="Kategori / subtes"
+            name="category"
+            id="m-category"
+            placeholder="Ketik atau pilih, mis. TKP"
+            list="m-categories"
+            defaultValue={initial?.category}
+            required
+            hint="Dipakai untuk nilai per subtes dan ambang batas."
+            errors={err?.category}
+          />
+          <datalist id="m-categories">
+            {[...new Set([...categories, "TWK", "TIU", "TKP", ...PSIKO_ASPECTS])].map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="m-text" className="text-sm font-semibold">
-          Pertanyaan
-        </label>
-        <textarea id="m-text" name="text" rows={4} required defaultValue={initial?.text} className={areaCls} />
+      </Step>
+
+      <Step n={2} title="Tulis pertanyaan">
+        <textarea
+          id="m-text"
+          name="text"
+          rows={4}
+          required
+          aria-label="Pertanyaan"
+          placeholder="Ketik atau tempel teks soal di sini…"
+          defaultValue={initial?.text}
+          className={areaCls}
+        />
         <FieldError messages={err?.text} />
-      </div>
-      {initial?.imageId && <CurrentImage id={initial.imageId} name="hapusImage" label="gambar soal" />}
-      <FileField
-        label={initial?.imageId ? "Ganti gambar soal (boleh kosong)" : "Gambar soal (boleh kosong)"}
-        name="image"
-        accept={IMG_ACCEPT}
-        hint="Mis. peta atau deret gambar. Maks. 1 MB."
-        errors={err?.image}
-      />
+        <ImagePicker name="image" label="gambar soal (boleh kosong)" current={initial?.imageId} deleteName="hapusImage" />
+        <FieldError messages={err?.image} />
+      </Step>
 
       {type === "ESSAY" ? (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="m-essay" className="text-sm font-semibold">
-            Contoh jawaban (boleh kosong)
-          </label>
-          <textarea id="m-essay" name="essayAnswer" rows={3} defaultValue={initial?.type === "ESSAY" ? (initial.answer ?? "") : ""} className={areaCls} />
-        </div>
+        <Step n={3} title="Contoh jawaban (boleh kosong)">
+          <textarea
+            id="m-essay"
+            name="essayAnswer"
+            rows={3}
+            aria-label="Contoh jawaban"
+            defaultValue={initial?.type === "ESSAY" ? (initial.answer ?? "") : ""}
+            className={areaCls}
+          />
+        </Step>
       ) : (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="pb-1 text-sm font-semibold">
-            Pilihan jawaban{" "}
-            <span className="font-normal text-muted">
-              {type === "PG"
-                ? "· klik bulatan di depan kunci jawaban"
-                : type === "PG_KOMPLEKS"
-                  ? "· centang semua kunci jawaban"
-                  : "· isi poin tiap pilihan, tidak ada jawaban salah"}
-            </span>
-          </legend>
+        <Step
+          n={3}
+          title={
+            type === "PG" ? "Isi pilihan, lalu tandai SATU jawaban benar" : type === "PG_KOMPLEKS" ? "Isi pilihan, lalu tandai semua jawaban benar" : "Isi pilihan dan poinnya"
+          }
+        >
+          <p className="-mt-1 text-xs text-muted">Pilihan A dan B wajib. C, D, E boleh kosong.</p>
           {type === "POIN" && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted">Isi cepat:</span>
+              <span className="text-muted">Isi poin cepat:</span>
               <button type="button" onClick={() => fillPoints([5, 4, 3, 2, 1])} className="h-9 rounded-lg border border-[#c9d2e3] bg-white px-3 font-semibold">
                 A=5 … E=1
               </button>
               <button type="button" onClick={() => fillPoints([1, 2, 3, 4, 5])} className="h-9 rounded-lg border border-[#c9d2e3] bg-white px-3 font-semibold">
                 A=1 … E=5
               </button>
-              <span className="text-muted">lalu sesuaikan bila perlu.</span>
+              <span className="text-muted">lalu ubah yang perlu.</span>
             </div>
           )}
           {OPTION_LABELS.map((l) => (
-            <div key={l} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2">
-              {type === "PG" && (
+            <div key={l} className="flex flex-col gap-1.5 rounded-xl border border-line p-2 has-[:checked]:border-ok-700 has-[:checked]:bg-[#eef8f1]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="w-6 text-center text-lg font-extrabold">{l}</span>
                 <input
-                  type="radio"
-                  name="answer"
-                  value={l}
-                  defaultChecked={initial?.type === "PG" && keys.has(l)}
-                  aria-label={`Kunci ${l}`}
-                  className="size-5 accent-ok-700"
+                  name={`opt${l}`}
+                  defaultValue={opt(l)?.text ?? ""}
+                  aria-label={`Pilihan ${l}`}
+                  placeholder={l === "A" || l === "B" ? `Isi pilihan ${l} (wajib)` : `Isi pilihan ${l} (boleh kosong)`}
+                  className="h-11 min-w-40 grow rounded-lg border border-[#c9d2e3] bg-white px-3 text-base"
                 />
-              )}
-              {type === "PG_KOMPLEKS" && (
-                <input
-                  type="checkbox"
-                  name="answers"
-                  value={l}
-                  defaultChecked={initial?.type === "PG_KOMPLEKS" && keys.has(l)}
-                  aria-label={`Kunci ${l}`}
-                  className="size-5 accent-ok-700"
-                />
-              )}
-              <span className="w-5 text-center font-extrabold">{l}</span>
-              <input
-                name={`opt${l}`}
-                defaultValue={opt(l)?.text ?? ""}
-                aria-label={`Pilihan ${l}`}
-                placeholder={l === "A" || l === "B" ? "Wajib diisi" : "Boleh kosong"}
-                className="h-11 min-w-40 grow rounded-lg border border-[#c9d2e3] px-3 text-base"
-              />
-              {type === "POIN" && (
-                <input
-                  name={`pts${l}`}
-                  defaultValue={opt(l)?.points ?? ""}
-                  type="number"
-                  min={0}
-                  max={100}
-                  aria-label={`Poin ${l}`}
-                  placeholder="Poin"
-                  className="h-11 w-20 rounded-lg border border-[#c9d2e3] px-2 text-base"
-                />
-              )}
-              {opt(l)?.imageId && <CurrentImage id={opt(l)!.imageId!} name={`hapusImg${l}`} label={`gambar ${l}`} small />}
-              <input
-                type="file"
-                name={`img${l}`}
-                accept={IMG_ACCEPT}
-                aria-label={`Gambar pilihan ${l} (boleh kosong)`}
-                className="w-48 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2 file:py-1.5 file:font-semibold file:text-brand-600"
-              />
+                {(type === "PG" || type === "PG_KOMPLEKS") && (
+                  <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#c9d2e3] bg-white px-3 text-sm font-semibold has-[:checked]:border-ok-700 has-[:checked]:bg-ok-700 has-[:checked]:text-white">
+                    <input
+                      type={type === "PG" ? "radio" : "checkbox"}
+                      name={type === "PG" ? "answer" : "answers"}
+                      value={l}
+                      defaultChecked={initial?.type === type && keys.has(l)}
+                      className="size-5 accent-ok-700"
+                    />
+                    Benar
+                  </label>
+                )}
+                {type === "POIN" && (
+                  <label className="flex items-center gap-1 text-sm font-semibold">
+                    Poin
+                    <input
+                      name={`pts${l}`}
+                      defaultValue={opt(l)?.points ?? ""}
+                      type="number"
+                      min={0}
+                      max={100}
+                      aria-label={`Poin ${l}`}
+                      className="h-11 w-20 rounded-lg border border-[#c9d2e3] bg-white px-2 text-base"
+                    />
+                  </label>
+                )}
+              </div>
+              <OptionImage label={l} current={opt(l)?.imageId} />
             </div>
           ))}
           <FieldError messages={err?.options} />
           <FieldError messages={err?.answer} />
-        </fieldset>
+        </Step>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="m-explanation" className="text-sm font-semibold">
-          Pembahasan (boleh kosong)
-        </label>
-        <textarea id="m-explanation" name="explanation" rows={3} defaultValue={initial?.explanation ?? ""} className={areaCls} />
-      </div>
-      <div className="grid grid-cols-2 items-end gap-3">
-        <Field
-          label="Bobot (nilai jawaban benar)"
-          name="weight"
-          id="m-weight"
-          type="number"
-          min={1}
-          max={100}
-          defaultValue={initial?.weight ?? 1}
-          hint={type === "POIN" ? "Soal berpoin memakai poin tiap pilihan." : "SKD: TWK & TIU = 5."}
-          errors={err?.weight}
-        />
-        <Check name="active" label={initial ? "Aktif" : "Langsung aktif"} defaultChecked={initial?.active ?? true} />
-      </div>
-      <Button disabled={pending}>{pending ? "Menyimpan…" : initial ? "Simpan perubahan" : "Simpan soal"}</Button>
+      <Step n={4} title="Pembahasan dan simpan">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="m-explanation" className="text-sm font-semibold">
+            Pembahasan (boleh kosong, tampil ke siswa setelah ujian)
+          </label>
+          <textarea id="m-explanation" name="explanation" rows={3} defaultValue={initial?.explanation ?? ""} className={areaCls} />
+        </div>
+        <div className="grid grid-cols-2 items-end gap-3">
+          {type === "POIN" ? (
+            <p className="text-xs text-muted">
+              <input type="hidden" name="weight" value={initial?.weight ?? 1} />
+              Nilai soal berpoin = poin pilihan yang dipilih siswa.
+            </p>
+          ) : (
+            <Field
+              label="Nilai jika benar"
+              name="weight"
+              id="m-weight"
+              type="number"
+              min={1}
+              max={100}
+              defaultValue={initial?.weight ?? 1}
+              hint="Biasanya 1. Untuk SKD (TWK & TIU) isi 5."
+              errors={err?.weight}
+            />
+          )}
+          <Check name="active" label={initial ? "Aktif (muncul di kuis)" : "Langsung aktif"} defaultChecked={initial?.active ?? true} />
+        </div>
+        <Button disabled={pending}>{pending ? "Menyimpan…" : initial ? "Simpan perubahan" : "Simpan soal"}</Button>
+      </Step>
     </form>
-  );
-}
-
-function CurrentImage({ id, name, label, small }: { id: string; name: string; label: string; small?: boolean }) {
-  return (
-    <span className="flex items-center gap-2 text-xs">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/berkas/${id}`} alt={`${label} sekarang`} className={`${small ? "h-10" : "h-24"} rounded border border-line`} />
-      <label className="flex items-center gap-1 text-muted">
-        <input type="checkbox" name={name} className="size-4" /> hapus
-      </label>
-    </span>
   );
 }
 
