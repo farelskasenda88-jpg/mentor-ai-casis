@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  SKD_THRESHOLDS,
+  asThresholds,
   bestScore,
+  evaluateThresholds,
   gradeAttempt,
   gradeQuestion,
   isPlacementItem,
@@ -117,4 +120,26 @@ test("bestScore & shuffled", () => {
   assert.equal(bestScore([]), null);
   const s = shuffled([1, 2, 3, 4], () => 0);
   assert.deepEqual([...s].sort(), [1, 2, 3, 4]);
+});
+
+test("ambang batas SKD: lulus hanya bila semua subtes memenuhi", () => {
+  const b = {
+    TWK: { got: 70, max: 150, correct: 14, total: 30 },
+    tiu: { got: 80, max: 175, correct: 16, total: 35 },
+    TKP: { got: 150, max: 225, correct: 10, total: 45 },
+  };
+  const r = evaluateThresholds(b, SKD_THRESHOLDS)!;
+  assert.deepEqual(
+    r.rows.map((x) => [x.category, x.got, x.pass]),
+    [
+      ["TWK", 70, true],
+      ["TIU", 80, true],
+      ["TKP", 150, false],
+    ],
+  );
+  assert.equal(r.got, 300);
+  assert.equal(r.max, 550);
+  assert.equal(r.pass, false);
+  assert.equal(evaluateThresholds(b, []), null);
+  assert.deepEqual(asThresholds([{ category: "TWK", min: 65 }, { category: "", min: 1 }, "x"]), [{ category: "TWK", min: 65 }]);
 });

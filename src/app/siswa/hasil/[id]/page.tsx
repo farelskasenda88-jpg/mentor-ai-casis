@@ -5,8 +5,9 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { SUBJECT_LABEL } from "@/lib/jadwal";
 import { answersOf, isPastDeadline, asOptions, attemptQuestions, finalizeAttempt, idsOf, numbersOf, toGradable } from "@/lib/kuis-db";
-import { formatScore, gradeQuestion, weaknesses, type Breakdown } from "@/lib/penilaian";
+import { asThresholds, evaluateThresholds, formatScore, gradeQuestion, weaknesses, type Breakdown } from "@/lib/penilaian";
 import { youtubeEmbed } from "@/lib/materi";
+import { CATEGORY_LABEL, PSIKO_LEVEL_LABEL, asPsikoLevel, evaluatePsikogram } from "@/lib/psikogram";
 import { Card, Notice } from "@/components/ui";
 import { CheckIcon, Icon, SiswaShell } from "@/components/siswa-shell";
 
@@ -37,6 +38,8 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
   const breakdown = (t.breakdown ?? {}) as Breakdown;
   const cats = weaknesses(breakdown, 1);
   const score = t.score ?? 0;
+  const skd = evaluateThresholds(breakdown, asThresholds(a.thresholds));
+  const psiko = evaluatePsikogram(breakdown, asPsikoLevel(a.psikoLevel));
 
   const header = (
     <header className="flex flex-col gap-3 bg-navy-900 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-6 text-white">
@@ -50,8 +53,29 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
         {SUBJECT_LABEL[a.subject]} · {a.kind === "TRYOUT" ? "Try out" : "Kuis"}
       </span>
       <h1 className="text-xl leading-snug font-extrabold">{a.title}</h1>
+      {psiko && (
+        <span
+          className={`w-fit rounded-full px-3 py-1 text-sm font-extrabold ${psiko.ms ? "bg-ok-700 text-white" : "bg-danger-600 text-white"}`}
+        >
+          {psiko.ms ? "MS · Memenuhi Syarat" : "TMS · Tidak Memenuhi Syarat"} · posisi {psiko.position}
+        </span>
+      )}
+      {skd && (
+        <span
+          className={`w-fit rounded-full px-3 py-1 text-sm font-extrabold ${skd.pass ? "bg-ok-700 text-white" : "bg-danger-600 text-white"}`}
+        >
+          {skd.pass ? "LULUS ambang batas" : "TIDAK LULUS ambang batas"}
+        </span>
+      )}
       <div className="flex items-end gap-3">
-        <span className={`text-5xl font-extrabold ${score >= 61 ? "text-gold-400" : "text-white"}`}>{formatScore(t.score)}</span>
+        {skd ? (
+          <span className="text-5xl font-extrabold text-gold-400">
+            {skd.got}
+            <span className="text-xl text-[#b8c2d6]"> / {skd.max}</span>
+          </span>
+        ) : (
+          <span className={`text-5xl font-extrabold ${score >= 61 ? "text-gold-400" : "text-white"}`}>{formatScore(t.score)}</span>
+        )}
         <span className="pb-1.5 text-sm text-[#b8c2d6]">
           {t.correct ?? 0} dari {questions.length} soal tepat
           <br />
@@ -65,7 +89,103 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
     <SiswaShell active="nilai" header={header}>
       {t.needsGrading && <Notice tone="info">Ada jawaban essay yang sedang dinilai guru. Nilai bisa berubah.</Notice>}
 
-      {cats.length > 1 && (
+      {skd && (
+        <Card className="flex flex-col gap-2.5">
+          <h2 className="text-sm font-extrabold">Nilai per subtes</h2>
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1.5">SUBTES</th>
+                <th className="py-1.5 text-right">NILAI</th>
+                <th className="py-1.5 text-right">AMBANG</th>
+                <th className="py-1.5 text-right">KET.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skd.rows.map((r) => (
+                <tr key={r.category} className="border-t border-line">
+                  <td className="py-2 font-semibold">{r.category}</td>
+                  <td className="py-2 text-right">
+                    <strong>{r.got}</strong>
+                    <span className="text-xs text-muted"> / {r.max}</span>
+                  </td>
+                  <td className="py-2 text-right">{r.min}</td>
+                  <td className={`py-2 text-right font-bold ${r.pass ? "text-ok-700" : "text-danger-600"}`}>
+                    {r.pass ? "Lulus" : "Belum"}
+                  </td>
+                </tr>
+              ))}
+              <tr className="border-t border-line">
+                <td className="py-2 font-extrabold">Total</td>
+                <td className="py-2 text-right font-extrabold">
+                  {skd.got}
+                  <span className="text-xs font-normal text-muted"> / {skd.max}</span>
+                </td>
+                <td />
+                <td className={`py-2 text-right font-extrabold ${skd.pass ? "text-ok-700" : "text-danger-600"}`}>
+                  {skd.pass ? "LULUS" : "TIDAK LULUS"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          {!skd.pass && (
+            <p className="text-xs text-muted">Harus mencapai ambang di setiap subtes. Fokuskan latihan pada subtes yang belum lulus.</p>
+          )}
+        </Card>
+      )}
+
+      {psiko && (
+        <Card className="flex flex-col gap-2.5">
+          <h2 className="text-sm font-extrabold">Psikogram · {PSIKO_LEVEL_LABEL[psiko.level]}</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-1.5">ASPEK</th>
+                  <th className="py-1.5 text-right">RS</th>
+                  <th className="py-1.5 text-right">WS</th>
+                  <th className="py-1.5 text-right">KATEGORI</th>
+                  <th className="py-1.5 text-right">BOBOT</th>
+                </tr>
+              </thead>
+              <tbody>
+                {psiko.rows.map((r) => (
+                  <tr key={r.aspect} className="border-t border-line">
+                    <td className="py-2 font-semibold">{r.aspect}</td>
+                    <td className="py-2 text-right">
+                      {r.rs}
+                      <span className="text-xs text-muted">/{r.max}</span>
+                    </td>
+                    <td className="py-2 text-right">{r.ws.toLocaleString("id-ID")}</td>
+                    <td
+                      className={`py-2 text-right font-bold ${r.category === "KS" || r.category === "K" ? "text-danger-600" : r.category === "C" ? "text-warn-800" : "text-ok-700"}`}
+                      title={CATEGORY_LABEL[r.category]}
+                    >
+                      {r.category}
+                    </td>
+                    <td className="py-2 text-right">{r.weight}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-line">
+                  <td className="py-2 font-extrabold" colSpan={3}>
+                    Nilai psikogram {psiko.total} → posisi {psiko.position} (kategori {psiko.label})
+                  </td>
+                  <td className={`py-2 text-right font-extrabold ${psiko.ms ? "text-ok-700" : "text-danger-600"}`} colSpan={2}>
+                    {psiko.ms ? "MS" : "TMS"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">
+            B=baik, CB=cukup baik, C=cukup, K=kurang, KS=kurang sekali. MS bila posisi minimal 61 dan tidak ada aspek KS. WS
+            dihitung linear dari RS (latihan, bukan norma resmi Polda).
+            {psiko.partial && ` Aspek yang belum diujikan di tes ini: ${psiko.missing.join(", ")}; hasil adalah perkiraan.`}
+          </p>
+        </Card>
+      )}
+
+      {cats.length > 1 && !skd && !psiko && (
         <Card className="flex flex-col gap-2.5">
           <h2 className="text-sm font-extrabold">Per jenis soal</h2>
           {cats.map((c) => (
