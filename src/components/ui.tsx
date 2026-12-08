@@ -36,10 +36,10 @@ export function Field({ label, name, errors, hint, tone = "light", className, ..
   const id = rest.id ?? name;
   const input = {
     dark: "border-navy-600 bg-navy-800 text-white placeholder:text-[#8a96ad] focus:border-gold-400",
-    binlat: "border-rb-600 bg-rb-800 text-white placeholder:text-[#9a9a9a] focus:border-rb-orange",
+    binlat: "border-2 border-rb-black bg-white text-rb-black placeholder:text-[#8a8a8a] focus:border-rb-red focus:shadow-[4px_4px_0_var(--color-rb-yellow)]",
     light: "border-[#c9d2e3] bg-white text-ink placeholder:text-[#8a96ad] focus:border-brand-600",
   }[tone];
-  const onDark = tone !== "light";
+  const onDark = tone === "dark";
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={`text-sm font-semibold ${onDark ? "text-[#e8e8e8]" : ""}`}>
@@ -79,8 +79,8 @@ export function Button({
   const styles = {
     primary: "bg-brand-600 text-white hover:bg-[#164286]",
     gold: "bg-gold-400 text-navy-900 hover:bg-gold-300",
-    // Gradasi Rumah Binlat; tulisan hitam supaya tetap jelas terbaca di atas warna terang.
-    binlat: "bg-binlat text-rb-ink hover:brightness-110",
+    // Merah Rumah Binlat dengan bayangan kuning, seperti gaya postingan Instagram Rumah Binlat.
+    binlat: "bg-rb-red text-white shadow-[4px_4px_0_var(--color-rb-yellow)] hover:bg-rb-red-700",
     outline: "border border-[#c9d2e3] bg-white text-ink hover:bg-surface",
     danger: "border border-danger-600 bg-white text-danger-600 hover:bg-danger-50",
   }[variant];
