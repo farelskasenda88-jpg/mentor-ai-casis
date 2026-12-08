@@ -11,7 +11,7 @@ export function LoginForm() {
     <form action={action} className="flex flex-col gap-4">
       {state?.message && <Notice tone="danger">{state.message}</Notice>}
       <Field
-        tone="dark"
+        tone="binlat"
         label="Nomor HP atau email"
         name="identifier"
         autoComplete="username"
@@ -21,7 +21,7 @@ export function LoginForm() {
         required
       />
       <Field
-        tone="dark"
+        tone="binlat"
         label="Kata sandi"
         name="password"
         type="password"
@@ -29,10 +29,10 @@ export function LoginForm() {
         errors={state?.errors?.password}
         required
       />
-      <Link href="/lupa-sandi" className="-mt-1 self-end text-sm font-semibold text-gold-400 underline">
+      <Link href="/lupa-sandi" className="-mt-1 self-end text-sm font-semibold text-rb-yellow underline">
         Lupa kata sandi?
       </Link>
-      <Button variant="gold" disabled={pending} className="font-extrabold">
+      <Button variant="binlat" disabled={pending} className="font-extrabold">
         {pending ? "Memeriksa…" : "Masuk"}
       </Button>
     </form>

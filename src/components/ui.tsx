@@ -29,18 +29,20 @@ type FieldProps = ComponentProps<"input"> & {
   name: string;
   errors?: string[];
   hint?: string;
-  tone?: "light" | "dark";
+  tone?: "light" | "dark" | "binlat";
 };
 
 export function Field({ label, name, errors, hint, tone = "light", className, ...rest }: FieldProps) {
   const id = rest.id ?? name;
-  const input =
-    tone === "dark"
-      ? "border-navy-600 bg-navy-800 text-white placeholder:text-[#8a96ad] focus:border-gold-400"
-      : "border-[#c9d2e3] bg-white text-ink placeholder:text-[#8a96ad] focus:border-brand-600";
+  const input = {
+    dark: "border-navy-600 bg-navy-800 text-white placeholder:text-[#8a96ad] focus:border-gold-400",
+    binlat: "border-rb-600 bg-rb-800 text-white placeholder:text-[#9a9a9a] focus:border-rb-orange",
+    light: "border-[#c9d2e3] bg-white text-ink placeholder:text-[#8a96ad] focus:border-brand-600",
+  }[tone];
+  const onDark = tone !== "light";
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className={`text-sm font-semibold ${tone === "dark" ? "text-[#dce3f0]" : ""}`}>
+      <label htmlFor={id} className={`text-sm font-semibold ${onDark ? "text-[#e8e8e8]" : ""}`}>
         {label}
       </label>
       {rest.type === "password" ? (
@@ -62,7 +64,7 @@ export function Field({ label, name, errors, hint, tone = "light", className, ..
         />
       )}
       {hint && !errors?.length && (
-        <p className={`text-xs ${tone === "dark" ? "text-[#8a96ad]" : "text-muted"}`}>{hint}</p>
+        <p className={`text-xs ${onDark ? "text-[#9a9a9a]" : "text-muted"}`}>{hint}</p>
       )}
       <FieldError messages={errors} />
     </div>
@@ -73,10 +75,12 @@ export function Button({
   variant = "primary",
   className,
   ...rest
-}: ComponentProps<"button"> & { variant?: "primary" | "gold" | "outline" | "danger" }) {
+}: ComponentProps<"button"> & { variant?: "primary" | "gold" | "binlat" | "outline" | "danger" }) {
   const styles = {
     primary: "bg-brand-600 text-white hover:bg-[#164286]",
     gold: "bg-gold-400 text-navy-900 hover:bg-gold-300",
+    // Gradasi Rumah Binlat; tulisan hitam supaya tetap jelas terbaca di atas warna terang.
+    binlat: "bg-binlat text-rb-ink hover:brightness-110",
     outline: "border border-[#c9d2e3] bg-white text-ink hover:bg-surface",
     danger: "border border-danger-600 bg-white text-danger-600 hover:bg-danger-50",
   }[variant];
