@@ -7,10 +7,10 @@ export function PasswordInput({
   className,
   tone = "light",
   ...rest
-}: Omit<ComponentProps<"input">, "type"> & { tone?: "light" | "dark" }) {
+}: Omit<ComponentProps<"input">, "type"> & { tone?: "light" | "dark" | "binlat" }) {
   const [visible, setVisible] = useState(false);
   const button =
-    tone === "dark" ? "text-[#b8c3d8] hover:text-white" : "text-muted hover:text-ink";
+    tone !== "light" ? "text-[#c4c4c4] hover:text-white" : "text-muted hover:text-ink";
   return (
     <div className="relative">
       <input {...rest} type={visible ? "text" : "password"} className={`w-full pr-12 ${className ?? ""}`} />
