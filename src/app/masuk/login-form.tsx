@@ -29,7 +29,7 @@ export function LoginForm() {
         errors={state?.errors?.password}
         required
       />
-      <Link href="/lupa-sandi" className="-mt-1 self-end text-sm font-semibold text-rb-yellow underline">
+      <Link href="/lupa-sandi" className="-mt-1 self-end text-sm font-semibold text-rb-blue underline">
         Lupa kata sandi?
       </Link>
       <Button variant="binlat" disabled={pending} className="font-extrabold">
