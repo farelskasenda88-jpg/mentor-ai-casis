@@ -215,6 +215,7 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
             const mine = new Set((answers[q.id] ?? "").split(","));
             const key = new Set((q.answer ?? "").split(","));
             const options = asOptions(q.options);
+            const topPoints = Math.max(0, ...options.map((o) => o.points ?? 0));
             const video = q.videoUrl ? youtubeEmbed(q.videoUrl) : null;
             return (
               <Card key={q.id} className="flex flex-col gap-2.5">
@@ -246,13 +247,20 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
                 ) : (
                   <ul className="flex flex-col gap-1.5">
                     {options.map((o) => {
-                      const right = q.type !== "POIN" && key.has(o.label);
+                      // Soal berpoin: pilihan berpoin tertinggi ditandai sebagai jawaban terbaik.
+                      const right = q.type === "POIN" ? topPoints > 0 && o.points === topPoints : key.has(o.label);
                       const chosen = mine.has(o.label);
                       return (
                         <li
                           key={o.label}
                           className={`flex items-start gap-2 rounded-lg px-2.5 py-2 text-sm ${
-                            right ? "bg-ok-50 font-semibold text-ok-700" : chosen ? "bg-danger-50 text-danger-600" : ""
+                            right
+                              ? "bg-ok-50 font-semibold text-ok-700"
+                              : chosen
+                                ? q.type === "POIN"
+                                  ? "bg-warn-50 text-warn-800"
+                                  : "bg-danger-50 text-danger-600"
+                                : ""
                           }`}
                         >
                           <span className="w-4 shrink-0 font-bold">{o.label}</span>

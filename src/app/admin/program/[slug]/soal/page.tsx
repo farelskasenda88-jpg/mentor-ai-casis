@@ -119,12 +119,16 @@ export default async function BankSoalPage({
         </div>
         <Card className="flex flex-col gap-3">
           <h2 className="font-bold">Impor soal</h2>
+          <a
+            href="/admin/template-bank-soal.xlsx"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 border-brand-600 bg-white px-3 text-sm font-bold text-brand-600"
+          >
+            Unduh template Excel (dengan kolom Poin A–E)
+          </a>
           <p className="text-xs text-muted">
-            Pakai template Excel lama dari folder Drive &quot;BANK SOAL MENTOR AI&quot;, atau{" "}
-            <a href="/admin/template-bank-soal.csv" className="font-semibold text-brand-600 underline">
-              unduh template CSV
-            </a>
-            . Soal yang sama (teks & opsi sama) diperbarui, tidak dobel.
+            Di template ada contoh tiap cara penilaian dan lembar &quot;Petunjuk&quot;. Template lama dari Drive &quot;BANK
+            SOAL MENTOR AI&quot; juga tetap bisa dipakai. Soal yang sama (teks & opsi sama) diperbarui, tidak dobel; jadi
+            untuk memberi poin pada soal lama, cukup isi kolom Poin A–E lalu impor ulang.
           </p>
           <QuestionImportForm programId={program.id} />
         </Card>
@@ -184,6 +188,7 @@ export default async function BankSoalPage({
             {questions.map((q, i) => {
               const options = asOptions(q.options);
               const hasImage = !!q.imageId || options.some((o) => o.imageId);
+              const topPoints = Math.max(0, ...options.map((o) => o.points ?? 0));
               return (
                 <li key={q.id} className="flex gap-3 py-3 text-sm">
                   <input
@@ -196,8 +201,8 @@ export default async function BankSoalPage({
                   <div className="flex min-w-0 grow flex-col gap-1.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <span className="text-xs font-bold text-muted">
-                      #{(page - 1) * PER_PAGE + i + 1} · {SUBJECT_LABEL[q.subject]} · {q.category} · {TYPE_LABEL[q.type]} ·
-                      bobot {q.weight}
+                      #{(page - 1) * PER_PAGE + i + 1} · {SUBJECT_LABEL[q.subject]} · {q.category} · {TYPE_LABEL[q.type]}
+                      {q.type !== "POIN" && ` · bobot ${q.weight}`}
                       {hasImage && " · bergambar"} · dipakai di {q._count.assessments} kuis
                     </span>
                     <span className="flex items-center gap-3">
@@ -225,7 +230,8 @@ export default async function BankSoalPage({
                   {options.length > 0 && (
                     <ul className="grid gap-1 sm:grid-cols-2">
                       {options.map((o) => {
-                        const right = q.type !== "POIN" && (q.answer ?? "").split(",").includes(o.label);
+                        const right =
+                          q.type === "POIN" ? topPoints > 0 && o.points === topPoints : (q.answer ?? "").split(",").includes(o.label);
                         return (
                           <li key={o.label} className={right ? "font-bold text-ok-700" : "text-[#33405a]"}>
                             {o.label}. {o.text || (o.imageId ? "(gambar)" : "")}
