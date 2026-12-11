@@ -1,0 +1,75 @@
+Seluruh file latihan soal/pembahasan soal/E-book dari bimbelcasispolriid dilarang keras untuk disebarluaskan, digandakan,
+disadur, tanpa seizin dari Team Bimbelcasispolriid. Terimakasih semoga menjadi perhatian!
+
+
+
+                        : Kecermatan – Huruf Hilang                                          : 1 Kolom 1 Menit
+                        : 250 Soal
+
+
+
+     #casisjuara harus menggunakan LJK untuk menulis jawaban dari setiap soal yang ada, jangan lupa untuk
+     selalu menghitung lama waktu pengerjaan pada setiap kolom. Selamat mengerjakan!
+
+       Kolom 1                 Kolom 2                  Kolom 3                   Kolom 4                  Kolom 5
+ A        AOEND            A      YDBCN             A       HSFDR            A       KDUQO             A      KMHED
+ B        LVHTD            B       SHBCE            B       SHFKT            B       DKPRM             B       PSMFE
+ C        NEVDY            C       KCBVS            C      SKDHG             C        CKRUF            C      PSRNW
+ D        WRHTP            D       PTUVC            D       HGTRE            D        LSITD            D       IVCNR
+ E        DNWTR            E       VTCRE            E       TDRFE            E        PERJV            E      WLRFE
+
+         Soal                     Soal                    Soal                      Soal                      Soal
+ 1        NDTWR            1        SCBHE           1       HSDGK            1         ITSLD           1       RNSPW
+ 2        NAEOD            2        RVCTE           2       KSTFH            2       UQDKO             2        MSFPE
+ 3        RWTHP            3        KSCVB           3       RHTEG            3        RKUCF            3        ICNRV
+ 4         TLHVD           4       CYBDN            4       HDRSF            4       KUQOD             4        REWFL
+ 5        OANED            5        SHCEB           5       FTEDR            5       RDMKP             5       HEMKD
+ 6         VNDEY           6        KCVBS           6       FHKST            6        JEPRV            6       NPRWS
+ 7        NDTWR            7        VPTUC           7       TEFDR            7       OQKUD             7        PFMES
+ 8        DAONE            8        CSBHE           8       KSGDH            8        VPJRE            8        INRCV
+ 9        DWNRT            9        KSCSV           9       RTGHE            9       RPKDM             9       WNPRS
+10         VLTHD          10        VTREC          10       GHSDK           10       DQKUO            10        PFEMS
+11        NADEO           11        SCBHE          11       SKFTH           11        EPJVR           11       EKHDM
+12        TNDRW           12        PTUCV          12       EFTRD           12       RMDPK            12        SFMPE
+13         TVHLD          13       YDCNB           13       HSFRD           13        UFCRK           13        FWERL
+14        TRHWP           14        SHBEC          14      FTERDR           14         IDTLS          14       PWNRS
+15         VEDNY          15        KVCSB          15       REHTG           15        UCRFK           15        PFMES
+16        NADOE           16       BYCDN           16       DSHFR           16       UQDKO            16        WFREL
+17        TNWDR           17        VRTEC          17       EFTRD           17       PKRDM            17       DEKHM
+18         TVHLD          18        BSCEH          18       GTRHE           18       KOQUD            18       RNSPW
+19        NEAOD           19        KCVSB          19       KHFST           19        REJPV           19        NICRV
+20         DVENY          20        VERCT          20       FTERD           20       RDPMK            20        MSFPE
+21        RWHTP           21        CEHSB          21       HGSKD           21        UCFKR           21       PNWRS
+22        WNTDR           22        BVSKC          22       FHSDR           22       OQKUD            22       EKHDM
+23        AENDO           23        VTUPC          23       RHTEG           23         STLID          23        CNVIR
+24        NDRWT           24        HSECB          24       SKTFH           24        VPJRE           24        PMFES
+25         HTVLD          25       CYNBD           25       TERDF           25       MRDPK            25       PWNSR
+26         ENDVY          26        CEHSB          26       KSTFH           26         DTILS          26        WERLF
+27        RHTWP           27        KVCBS          27       DKHSG           27       UDQKO            27        INRCV
+28        OAEND           28        CERVT          28       RETHG           28       RDPMK            28        FPSME
+29        TNDWR           29        VBCKS          29       FDRET           29        EPRVJ           29       PNWRS
+30        RWHPT           30        PVCUT          30       GHSDK           30       DMRKP            30        SMFPE
+31        DWTNR           31        VBCKS          31       KFSTH           31        EJPRV           31        RFLWE
+32        NAEOD           32        VUTPC          32       HSFDR           32        RKUCF           32       WPNRS
+33        DRNTW           33        VRECT          33       HRTEG           33       KQODU            33        FSEPM
+34         YDNEV          34        SECBH          34       RFDTE           34        JPRVE           34        EFWRL
+35         LDTVH          35        PCVUT          35       TGRHE           35        CKURF           35        FPEMS
+36        WDNTR           36        VBCKS          36       TKSFH           36       OQKUD            36       MHEDK
+37        NADOE           37        VTERC          37       HSDGK           37       PKDRM            37        RFWEL
+38        HWTRP           38        SECBH          38       DTERF           38         ISTLD          38        FSEPM
+39         VNEDY          39        KSVBC          39       HDKSG           39        FUCRK           39        LRFWE
+40        OANED           40       CBDYN           40       ETFRD           40       UDQKO            40       NRSPW
+41         LTDHV          41        PTCVU          41       HDRFS           41         TLIDS          41        NVCIR
+42        WDTRN           42        CBKVS          42       TFDER           42       MRDPK            42       KEDHM
+43         DYNVE          43        ESHCB          43       HRTEG           43       QKUOD            43        SPEFM
+44        NDAEO           44        TCRVE          44       TFERD           44        PJVRE           44        INCRV
+45        WTPHR           45        BCVSK          45       HREGT           45        FCRUK           45        FWREL
+46         DYNVE          46       NYDCB           46       DSHFR           46       QOKUD            46        MFPES
+47        ANEDO           47        HBCSE          47       HSGKD           47       MRDPK            47        ICRNV
+48        WTPHR           48        VPTUC          48       ETRDF           48        RCFUK           48       HEKDM
+49         NDYVE          49        SKCVB          49       ERHTG           49       KQODU            49       PWNSR
+50        AEDON           50        VPCTU          50       HDFRS           50         DLTIS          50        FSEMP
+
+
+                                                        1| @casispolriid
+

@@ -9,6 +9,8 @@ import { formatDayLong } from "@/lib/siswa";
 import { startQuiz } from "@/app/actions/kuis";
 import { Button, Card, Notice } from "@/components/ui";
 import { Icon, SiswaShell } from "@/components/siswa-shell";
+import { KcChar } from "@/components/kc-char";
+import { kcJenisLabel, kcTotalItems } from "@/lib/kecermatan";
 
 export const metadata: Metadata = { title: "Kuis" };
 
@@ -28,6 +30,7 @@ export default async function KuisIntro({
   if (!a) notFound();
   const av = a.availability;
   const left = a.maxAttempts === 0 ? null : a.maxAttempts - a.attemptsUsed;
+  const kelompok = !!a.kecermatan?.paket?.some((c) => c.kind === "KELOMPOK");
   const canStart = av.state === "terbuka" && (left == null || left > 0 || !!a.inProgressId);
 
   const header = (
@@ -39,7 +42,7 @@ export default async function KuisIntro({
         Kuis & nilai
       </Link>
       <span className="text-xs font-bold tracking-wide text-gold-400 uppercase">
-        {SUBJECT_LABEL[a.subject]} · {a.kind === "TRYOUT" ? "Try out" : "Kuis"}
+        {SUBJECT_LABEL[a.subject]} · {a.kecermatan ? "Tes kecermatan" : a.kind === "TRYOUT" ? "Try out" : "Kuis"}
       </span>
       <h1 className="text-xl leading-snug font-extrabold">{a.title}</h1>
     </header>
@@ -48,11 +51,81 @@ export default async function KuisIntro({
   return (
     <SiswaShell active="nilai" header={header}>
       {pesan && <Notice tone="warn">{pesan}</Notice>}
+      {a.kecermatan ? (
+        <Card className="grid grid-cols-3 gap-2 text-center">
+          <Stat label="Kolom" value={String(a.kecermatan.kolom)} />
+          <Stat label="Waktu/kolom" value={`${a.kecermatan.detik} dtk`} />
+          <Stat label="Kesempatan" value={left == null ? "Bebas" : `${Math.max(left, 0)} lagi`} />
+        </Card>
+      ) : (
       <Card className="grid grid-cols-3 gap-2 text-center">
         <Stat label="Soal" value={String(a.questionCount)} />
         <Stat label="Waktu" value={`${a.durationMinutes} mnt`} />
         <Stat label="Kesempatan" value={left == null ? "Bebas" : `${Math.max(left, 0)} lagi`} />
       </Card>
+      )}
+      {a.kecermatan ? (
+        <Card className="flex flex-col gap-2 text-sm leading-relaxed">
+          <h2 className="font-extrabold">Cara mengerjakan</h2>
+          {kelompok ? (
+            <>
+              <p>
+                {kcJenisLabel(a.kecermatan)}. Setiap kolom punya <strong>5 kelompok huruf</strong> berlabel A–E. Tiap
+                soal berisi huruf-huruf <strong>salah satu kelompok</strong> dengan urutan diacak; tekan huruf
+                kelompoknya.
+              </p>
+              <div className="flex flex-col gap-2 rounded-xl bg-surface p-3">
+                <span className="text-xs font-bold text-muted">CONTOH</span>
+                <div className="grid grid-cols-5 text-center font-mono text-sm font-bold">
+                  {["KDUQO", "PSMFE", "CKRUF", "LSITD", "WLRFE"].map((g, i) => (
+                    <span key={i} className="flex flex-col items-center gap-0.5">
+                      {g}
+                      <span className="text-xs text-brand-600">{"ABCDE"[i]}</span>
+                    </span>
+                  ))}
+                </div>
+                <span>
+                  Soal: <strong className="font-mono">SDTIL</strong> → hurufnya sama dengan LSITD = <strong>D</strong>
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                {kcJenisLabel(a.kecermatan)}. Setiap kolom punya <strong>kunci 5 karakter</strong> berlabel A–E. Tiap
+                soal menampilkan 4 karakter; tekan huruf dari karakter yang <strong>hilang</strong>.
+              </p>
+          <div className="flex flex-col gap-2 rounded-xl bg-surface p-3">
+            <span className="text-xs font-bold text-muted">CONTOH</span>
+            <div className="grid grid-cols-5 text-center">
+              {["7", "s:bintang", "K", "3", "s:bulat"].map((ch, i) => (
+                <span key={i} className="flex flex-col items-center gap-0.5">
+                  <KcChar value={ch} size={22} />
+                  <span className="text-xs font-bold text-brand-600">{"ABCDE"[i]}</span>
+                </span>
+              ))}
+            </div>
+            <span className="flex items-center gap-2">
+              Soal:
+              {["s:bulat", "7", "3", "K"].map((ch, i) => (
+                <KcChar key={i} value={ch} size={22} />
+              ))}
+              → yang hilang ★ = <strong>B</strong>
+            </span>
+          </div>
+            </>
+          )}
+          <ul className="list-disc pl-5">
+            <li>
+              {a.kecermatan.kolom} kolom, {kcTotalItems(a.kecermatan)} soal, waktu {a.kecermatan.detik} detik per kolom (total{" "}
+              {Math.ceil((a.kecermatan.kolom * a.kecermatan.detik) / 60)} menit). Kolom berganti otomatis.
+            </li>
+            <li>Kerjakan secepat dan seteliti mungkin. Soal tidak bisa diulang atau dilewati.</li>
+            <li>Nilai: kecepatan, ketelitian, keajegan (ritme rata antarkolom), dan ketahanan (tidak menurun di akhir), lengkap dengan grafik per kolom.</li>
+            <li>Waktu berjalan sejak tombol Mulai ditekan. Siapkan sinyal stabil dan jangan pindah aplikasi.</li>
+          </ul>
+        </Card>
+      ) : (
       <Card className="flex flex-col gap-1.5 text-sm leading-relaxed">
         <h2 className="font-extrabold">Sebelum mulai</h2>
         <ul className="list-disc pl-5">
@@ -62,6 +135,7 @@ export default async function KuisIntro({
           {a.kind === "TRYOUT" && <li>Kerjakan sendiri seperti ujian sungguhan supaya nilaimu jujur menggambarkan kemampuanmu.</li>}
         </ul>
       </Card>
+      )}
       {a.latest != null && (
         <Card className="flex items-center justify-between">
           <span className="text-sm">Nilai terakhirmu</span>

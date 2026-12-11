@@ -437,6 +437,9 @@ model Assessment {
   thresholds      Json           @default("[]")
   /// Psikogram Polri (PER AS SDM 3/2017): AKPOL | SIPSS | BINTARA | TAMTAMA. Kosong = tidak dipakai.
   psikoLevel      String?
+  /// Tes kecermatan (sikap kerja): { jenis, kolom, detik, butir }. Soal dibuat otomatis, tidak dari bank soal.
+  /// Kosong = kuis/try out biasa.
+  kecermatan      Json?
   active          Boolean        @default(true)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -473,6 +476,8 @@ model Attempt {
   deadline     DateTime
   submittedAt  DateTime?
   questionIds  Json // urutan soal untuk siswa ini
+  /// Tes kecermatan: angka acak pembuat soal (soal dibuat ulang dari angka ini, tidak disimpan)
+  seed         Int?
   answers      Json       @default("{}") // { questionId: "A" | "A,C" | "teks essay" }
   score        Float? // 0–100
   points       Float?

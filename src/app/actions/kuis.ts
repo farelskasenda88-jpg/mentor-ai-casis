@@ -15,6 +15,7 @@ import { canManageProgram } from "@/lib/akses";
 import { SUBJECTS } from "@/lib/jadwal";
 import { GRACE_MS, answersOf, finalizeAttempt, idsOf, startAttempt } from "@/lib/kuis-db";
 import { normalizeChoice, shuffled } from "@/lib/penilaian";
+import { KC_JENIS, KC_LIMITS, asKcConfig, cleanColumn, colKey, currentColumn, kcDurationMs, type KcConfig } from "@/lib/kecermatan";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const intField = (min: number, max: number, msg: string) =>
@@ -65,8 +66,25 @@ async function pickQuestions(programId: string, subject: string, category: strin
   return shuffled(pool.map((q) => q.id)).slice(0, count);
 }
 
+const KcSchema = z.object({
+  jenis: z.enum(KC_JENIS),
+  kolom: intField(KC_LIMITS.kolom[0], KC_LIMITS.kolom[1], `Jumlah kolom ${KC_LIMITS.kolom.join("–")}.`),
+  detik: intField(KC_LIMITS.detik[0], KC_LIMITS.detik[1], `Detik per kolom ${KC_LIMITS.detik.join("–")}.`),
+  butir: intField(KC_LIMITS.butir[0], KC_LIMITS.butir[1], `Soal per kolom ${KC_LIMITS.butir.join("–")}.`),
+});
+
+function parseKc(formData: FormData) {
+  return KcSchema.safeParse({
+    jenis: formData.get("kcJenis"),
+    kolom: formData.get("kcKolom"),
+    detik: formData.get("kcDetik"),
+    butir: formData.get("kcButir"),
+  });
+}
+
 export async function createAssessment(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireRole("ADMIN", "PELATIH");
+  if (formData.get("format") === "KECERMATAN") return createKecermatan(user, formData);
   const parsed = AssessmentSchema.safeParse({
     programId: formData.get("programId"),
     title: formData.get("title"),
@@ -101,6 +119,68 @@ export async function createAssessment(_prev: FormState, formData: FormData): Pr
   await logActivity(user, "kuis.buat", `Membuat ${data.kind === "TRYOUT" ? "try out" : "kuis"} "${data.title}" (${ids.length} soal)`);
   refreshProgram(program.slug);
   redirect(`/admin/kuis/${a.id}?baru=${ids.length}`);
+}
+
+/** Tes kecermatan: soal dibuat otomatis, jadi tidak mengambil soal dari bank soal. */
+async function createKecermatan(user: Awaited<ReturnType<typeof requireRole>>, formData: FormData): Promise<FormState> {
+  const base = AssessmentSchema.pick({ programId: true, title: true, kind: true, syllabusItemId: true, maxAttempts: true }).safeParse({
+    programId: formData.get("programId"),
+    title: formData.get("title"),
+    kind: formData.get("kind"),
+    syllabusItemId: formData.get("syllabusItemId") ?? "",
+    maxAttempts: formData.get("maxAttempts"),
+  });
+  const kc = parseKc(formData);
+  if (!base.success || !kc.success)
+    return { errors: { ...(base.success ? {} : fieldErrors(base.error)), ...(kc.success ? {} : fieldErrors(kc.error)) } };
+  const { programId, ...data } = base.data;
+  const program = await db.program.findUnique({ where: { id: programId } });
+  if (!program || !(await canManageProgram(user, programId))) return { message: "Program tidak ditemukan." };
+  if (data.syllabusItemId) {
+    const item = await db.syllabusItem.findFirst({ where: { id: data.syllabusItemId, programId } });
+    if (!item) return { errors: { syllabusItemId: ["Materi tidak ditemukan di program ini."] } };
+  }
+  const config: KcConfig = kc.data;
+  const a = await db.assessment.create({
+    data: {
+      ...data,
+      programId,
+      subject: "PSIKOTES",
+      durationMinutes: Math.ceil(kcDurationMs(config) / 60_000),
+      shuffle: false,
+      showReview: true,
+      kecermatan: config,
+      psikoLevel: (formData.get("psikoLevel") as string) || "BINTARA",
+    },
+  });
+  await logActivity(
+    user,
+    "kuis.buat",
+    `Membuat tes kecermatan "${data.title}" (${config.kolom} kolom x ${config.butir} soal, ${config.detik} detik/kolom)`,
+  );
+  refreshProgram(program.slug);
+  redirect(`/admin/kuis/${a.id}`);
+}
+
+/** Ubah pengaturan kecermatan. Dikunci bila sudah ada siswa yang mengerjakan (hasil lama dibuat dari pengaturan lama). */
+export async function updateKecermatan(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole("ADMIN", "PELATIH");
+  const a = await db.assessment.findUnique({
+    where: { id: String(formData.get("assessmentId") ?? "") },
+    include: { program: true, _count: { select: { attempts: true } } },
+  });
+  if (!a || !asKcConfig(a.kecermatan) || !(await canManageProgram(user, a.programId))) return { message: "Tes tidak ditemukan." };
+  if (a._count.attempts > 0)
+    return { message: "Sudah ada siswa yang mengerjakan, jadi pengaturan soal dikunci. Buat tes kecermatan baru bila perlu." };
+  const kc = parseKc(formData);
+  if (!kc.success) return { errors: fieldErrors(kc.error) };
+  await db.assessment.update({
+    where: { id: a.id },
+    data: { kecermatan: kc.data, durationMinutes: Math.ceil(kcDurationMs(kc.data) / 60_000) },
+  });
+  await logActivity(user, "kuis.ubah", `Mengubah pengaturan kecermatan "${a.title}"`);
+  refreshProgram(a.program.slug, a.id);
+  return { ok: true, message: "Pengaturan kecermatan disimpan." };
 }
 
 const AddSchema = z.object({
@@ -262,6 +342,68 @@ export async function submitQuiz(attemptId: string, answers: unknown): Promise<v
   }
   revalidatePath("/siswa/nilai");
     redirect(`/siswa/hasil/${t.id}`);
+}
+
+// ---------- siswa: tes kecermatan ----------
+// Sangat ringan: peramban mengirim jawaban SATU KALI per kolom (teks pendek "ABEC…"), tanpa simpan otomatis
+// berkala. 200 siswa x 10 kolom = 2.000 permintaan kecil dalam 10 menit (sekitar 3 per detik).
+
+/** Kelonggaran waktu kirim per kolom (sinyal lambat / kiriman ulang). */
+const KC_COLUMN_GRACE_MS = 90_000;
+
+async function ownKcAttempt(studentId: string, attemptId: string) {
+  const t = await db.attempt.findFirst({
+    where: { id: attemptId, studentId },
+    select: { id: true, startedAt: true, deadline: true, submittedAt: true, answers: true, seed: true, assessment: { select: { kecermatan: true } } },
+  });
+  const kc = t ? asKcConfig(t.assessment.kecermatan) : null;
+  return t && kc && t.seed != null ? { t, kc } : null;
+}
+
+/** Gabungkan jawaban kolom yang masih boleh diterima (kolomnya sudah dimulai dan belum lewat batas + kelonggaran). */
+function mergeKcColumns(
+  kc: KcConfig,
+  startedAt: Date,
+  current: Record<string, string>,
+  incoming: unknown,
+  now: number,
+): Record<string, string> {
+  const out = { ...current };
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return out;
+  const running = currentColumn(kc, startedAt.getTime(), now);
+  for (let k = 0; k < kc.kolom; k++) {
+    const v = cleanColumn((incoming as Record<string, unknown>)[colKey(k)], kc.butir);
+    if (v == null || k > running) continue;
+    const columnEnd = startedAt.getTime() + (k + 1) * kc.detik * 1000;
+    if (now > columnEnd + KC_COLUMN_GRACE_MS) continue;
+    if (v.length >= (out[colKey(k)]?.length ?? 0)) out[colKey(k)] = v;
+  }
+  return out;
+}
+
+/** Simpan jawaban kolom yang sudah selesai (dipanggil sekali tiap pergantian kolom). */
+export async function saveKecermatan(attemptId: string, columns: unknown): Promise<{ ok: boolean; expired?: boolean }> {
+  const user = await requireRole("SISWA");
+  const found = await ownKcAttempt(user.id, String(attemptId));
+  if (!found || found.t.submittedAt) return { ok: false, expired: true };
+  const now = Date.now();
+  if (now > found.t.deadline.getTime() + GRACE_MS) return { ok: false, expired: true };
+  const merged = mergeKcColumns(found.kc, found.t.startedAt, answersOf(found.t.answers), columns, now);
+  await db.attempt.updateMany({ where: { id: found.t.id, submittedAt: null }, data: { answers: merged } });
+  return { ok: true };
+}
+
+/** Kumpulkan tes kecermatan (setelah kolom terakhir habis, atau siswa menekan Selesai). */
+export async function submitKecermatan(attemptId: string, columns: unknown): Promise<void> {
+  const user = await requireRole("SISWA");
+  const found = await ownKcAttempt(user.id, String(attemptId));
+  if (!found) redirect("/siswa/nilai");
+  if (!found.t.submittedAt) {
+    const merged = mergeKcColumns(found.kc, found.t.startedAt, answersOf(found.t.answers), columns, Date.now());
+    await finalizeAttempt(found.t.id, merged);
+  }
+  revalidatePath("/siswa/nilai");
+  redirect(`/siswa/hasil/${found.t.id}`);
 }
 
 const ThresholdRowsSchema = z
