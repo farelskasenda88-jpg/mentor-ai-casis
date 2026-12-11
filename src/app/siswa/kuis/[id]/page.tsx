@@ -94,7 +94,7 @@ export default async function KuisIntro({
               {Math.ceil((a.kecermatan.kolom * a.kecermatan.detik) / 60)} menit). Kolom berganti otomatis.
             </li>
             <li>Kerjakan secepat dan seteliti mungkin. Soal tidak bisa diulang atau dilewati.</li>
-            <li>Nilai: kecepatan, ketelitian, dan ketahanan (kestabilan dari kolom ke kolom).</li>
+            <li>Nilai: kecepatan, ketelitian, keajegan (ritme rata antarkolom), dan ketahanan (tidak menurun di akhir), lengkap dengan grafik per kolom.</li>
             <li>Waktu berjalan sejak tombol Mulai ditekan. Siapkan sinyal stabil dan jangan pindah aplikasi.</li>
           </ul>
         </Card>

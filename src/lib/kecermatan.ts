@@ -1,4 +1,4 @@
-// Tes kecermatan (sikap kerja psikotes Polri): kecepatan, ketelitian, ketahanan kerja.
+// Tes kecermatan (sikap kerja psikotes Polri): kecepatan, ketelitian, keajegan, dan ketahanan kerja.
 //
 // Format baku (sama dengan latihan kecermatan di bahan Rumah Binlat): tiap KOLOM punya kunci 5 karakter berlabel
 // A–E (angka, huruf, atau simbol). Setiap soal menampilkan 4 dari 5 karakter itu dengan urutan acak; siswa memilih
@@ -141,31 +141,51 @@ export type KcResult = {
   /** persen 0–100 */
   kecepatan: number;
   ketelitian: number;
+  keajegan: number;
   ketahanan: number;
   score: number;
   breakdown: Record<string, { got: number; max: number; correct: number; total: number }>;
 };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
 
 /**
- * Ketahanan kerja (0–100): seberapa stabil jumlah soal yang dikerjakan dari kolom ke kolom.
- * Dikurangi (1) naik-turun antarkolom dan (2) penurunan dari paruh awal ke paruh akhir (tanda cepat lelah).
+ * Keajegan kerja (0–100): seberapa rata jumlah soal yang dikerjakan dari kolom ke kolom.
+ * 100 = sama persis tiap kolom; turun bila naik-turun (rata-rata selisih antarkolom dibanding rata-rata kerja).
  */
-export function enduranceOf(perColumn: number[]): number {
+export function keajeganOf(perColumn: number[]): number {
   const n = perColumn.length;
-  const mean = perColumn.reduce((a, b) => a + b, 0) / (n || 1);
-  if (!n || mean <= 0) return 0;
+  const m = mean(perColumn);
+  if (!n || m <= 0) return 0;
   if (n === 1) return 100;
   let jumps = 0;
   for (let i = 1; i < n; i++) jumps += Math.abs(perColumn[i] - perColumn[i - 1]);
-  const fluktuasi = jumps / (n - 1) / mean;
+  return Math.max(0, Math.min(100, round1((1 - jumps / (n - 1) / m) * 100)));
+}
+
+/**
+ * Ketahanan kerja (0–100): apakah hasil kerja bertahan sampai kolom terakhir.
+ * Membandingkan jumlah BENAR di paruh akhir dengan paruh awal; tetap/naik = 100, turun separuh = 50.
+ */
+export function ketahananOf(benarPerColumn: number[]): number {
+  const n = benarPerColumn.length;
+  if (!n || mean(benarPerColumn) <= 0) return 0;
+  if (n === 1) return 100;
   const half = Math.floor(n / 2);
-  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
-  const awal = avg(perColumn.slice(0, half));
-  const akhir = avg(perColumn.slice(n - half));
-  const turun = awal > 0 ? Math.max(0, (awal - akhir) / awal) : 0;
-  return Math.max(0, Math.min(100, round1((1 - fluktuasi - turun) * 100)));
+  const awal = mean(benarPerColumn.slice(0, half));
+  const akhir = mean(benarPerColumn.slice(n - half));
+  if (awal <= 0) return 100;
+  return Math.max(0, Math.min(100, round1((akhir / awal) * 100)));
+}
+
+export type KcLevel = "Sangat tinggi" | "Tinggi" | "Sedang" | "Rendah" | "Sangat rendah";
+export function kcLevel(v: number): KcLevel {
+  if (v >= 81) return "Sangat tinggi";
+  if (v >= 61) return "Tinggi";
+  if (v >= 41) return "Sedang";
+  if (v >= 21) return "Rendah";
+  return "Sangat rendah";
 }
 
 /** Nilai satu pengerjaan dari seed + jawaban. Dipanggil di server (dan di peramban hanya untuk tampilan). */
@@ -183,8 +203,10 @@ export function gradeKecermatan(c: KcConfig, seed: number, answers: KcAnswers): 
   const total = c.kolom * c.butir;
   const kecepatan = round1((dijawab / total) * 100);
   const ketelitian = dijawab ? round1((benar / dijawab) * 100) : 0;
-  const ketahanan = enduranceOf(columns.map((x) => x.dijawab));
-  const tahan = Math.round(ketahanan);
+  const keajegan = keajeganOf(columns.map((x) => x.dijawab));
+  const ketahanan = ketahananOf(columns.map((x) => x.benar));
+  // Aspek "Ketahanan Kerja" di psikogram Polri mencakup keajegan (stabil) dan ketahanan (tidak menurun).
+  const tahan = Math.round((keajegan + ketahanan) / 2);
   return {
     columns,
     dijawab,
@@ -192,8 +214,9 @@ export function gradeKecermatan(c: KcConfig, seed: number, answers: KcAnswers): 
     salah: dijawab - benar,
     kecepatan,
     ketelitian,
+    keajegan,
     ketahanan,
-    score: Math.round(((kecepatan + ketelitian + ketahanan) / 3) * 100) / 100,
+    score: Math.round(((kecepatan + ketelitian + keajegan + ketahanan) / 4) * 100) / 100,
     // Rincian per aspek, dibaca psikogram (RS/maks -> WS skala 20) dan analisis titik lemah.
     breakdown: {
       [KC_ASPECTS.cepat]: { got: dijawab, max: total, correct: dijawab, total },

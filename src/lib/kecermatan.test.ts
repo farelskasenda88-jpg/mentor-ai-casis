@@ -6,7 +6,9 @@ import {
   cleanColumn,
   colKey,
   currentColumn,
-  enduranceOf,
+  keajeganOf,
+  ketahananOf,
+  kcLevel,
   gradeKecermatan,
   makeColumn,
   newSeed,
@@ -62,10 +64,15 @@ test("penilaian: jawaban salah mengurangi ketelitian, kosong = 0", () => {
   assert.equal(gradeKecermatan(cfg, 5, {}).score, 0);
 });
 
-test("ketahanan: stabil 100, menurun di akhir lebih rendah", () => {
-  assert.equal(enduranceOf([30, 30, 30, 30]), 100);
-  assert.ok(enduranceOf([40, 38, 20, 15]) < 60);
-  assert.equal(enduranceOf([0, 0]), 0);
+test("keajegan & ketahanan", () => {
+  assert.equal(keajeganOf([30, 30, 30, 30]), 100);
+  assert.ok(keajeganOf([40, 20, 40, 20]) < 40);
+  assert.equal(keajeganOf([0, 0]), 0);
+  assert.equal(ketahananOf([30, 30, 30, 30]), 100);
+  assert.equal(ketahananOf([40, 40, 20, 20]), 50);
+  assert.equal(ketahananOf([20, 20, 40, 40]), 100);
+  assert.equal(kcLevel(81), "Sangat tinggi");
+  assert.equal(kcLevel(20), "Sangat rendah");
 });
 
 test("jawaban kolom dibersihkan", () => {

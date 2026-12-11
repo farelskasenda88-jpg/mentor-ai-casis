@@ -149,104 +149,99 @@ export function KecermatanRunner({ attemptId, title, config, seed, startedAt, se
 
   if (done || finishing) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-navy-900 px-6 text-center text-white">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 border-t-8 border-rb-red bg-white px-6 text-center text-rb-black">
         <span className="text-xl font-extrabold">Waktu habis. Semua kolom selesai.</span>
-        <span className="text-sm text-[#b8c2d6]">Menyimpan dan menghitung hasil…</span>
+        <span className="text-sm text-[#555]">Menyimpan dan menghitung hasil…</span>
       </div>
     );
   }
 
   const secs = Math.max(0, Math.ceil(columnLeft / 1000));
-  const pct = Math.max(0, Math.min(100, (columnLeft / (config.detik * 1000)) * 100));
+  const cell = "border-2 border-rb-black";
 
+  // Tata letak seperti lembar CAT kecermatan (tabel kolom, pertanyaan, baris jawaban A–E) dengan warna
+  // Rumah Binlat: latar putih, garis hitam, aksen merah/kuning/biru polos tanpa gradasi.
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-surface select-none">
-      <header className="sticky top-0 z-10 flex flex-col gap-2 bg-navy-900 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-3 text-white">
-        <div className="flex items-center gap-3">
-          <div className="flex min-w-0 grow flex-col">
-            <span className="truncate text-sm font-extrabold">{title}</span>
-            <span className="text-xs text-[#b8c2d6]">
-              Kolom {k + 1} dari {config.kolom}
-              {saveNote === "menyimpan" && " · menyimpan…"}
-              {saveNote === "tersimpan" && " · kolom sebelumnya tersimpan"}
-              {saveNote === "gagal" && " · belum tersimpan, dicoba lagi di kolom berikut"}
+    <div className="flex min-h-dvh flex-col bg-white text-rb-black select-none">
+      <div className="h-2 bg-rb-red" aria-hidden />
+      <div className="h-1 bg-rb-yellow" aria-hidden />
+      <main className="mx-auto flex w-full max-w-3xl grow flex-col gap-5 px-3 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="flex flex-col items-center gap-0.5">
+          <span className="text-xs font-semibold text-[#555]">{title}</span>
+          <span role="timer" aria-label="Sisa waktu kolom ini" className="flex items-baseline gap-2">
+            <span className="text-lg font-bold">Durasi:</span>
+            <span className={`font-mono text-4xl font-extrabold tabular-nums ${secs <= 10 ? "text-rb-red" : "text-rb-blue"}`}>
+              00:00:{String(secs).padStart(2, "0")}
             </span>
-          </div>
-          <span
-            role="timer"
-            aria-label="Sisa waktu kolom ini"
-            className={`rounded-lg px-3 py-1.5 font-mono text-xl font-extrabold tabular-nums ${secs <= 10 ? "bg-danger-600" : "bg-navy-800"}`}
-          >
-            00:{String(secs).padStart(2, "0")}
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded bg-navy-800" aria-hidden>
-          <div className="h-full bg-gold-400" style={{ width: `${pct}%` }} />
-        </div>
-        <ol className="flex gap-1" aria-label="Kemajuan kolom">
-          {Array.from({ length: config.kolom }, (_, i) => (
-            <li
-              key={i}
-              className={`h-1.5 grow rounded ${i < k ? "bg-ok-700" : i === k ? "bg-white" : "bg-navy-800"}`}
-            />
-          ))}
-        </ol>
-      </header>
 
-      <main className="flex grow flex-col gap-4 p-4">
-        <section aria-label="Kunci kolom" className="overflow-hidden rounded-2xl border border-line bg-white">
-          <h2 className="bg-navy-900/5 py-1.5 text-center text-xs font-bold tracking-wide text-muted uppercase">
-            Kunci kolom {k + 1}
-          </h2>
-          <div className="grid grid-cols-5 divide-x divide-line text-navy-900">
-            {col.key.map((ch, i) => (
-              <div key={i} className="flex flex-col items-center gap-1 py-2.5">
-                <span className="flex h-9 items-center">
-                  <KcChar value={ch} size={30} />
+        <table aria-label="Kunci kolom" className="mx-auto w-full max-w-md border-collapse text-center">
+          <thead>
+            <tr>
+              <th colSpan={5} className={`${cell} bg-rb-black py-1.5 text-xl font-extrabold text-white`}>
+                Kolom {k + 1}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {col.key.map((ch, i) => (
+                <td key={i} className={`${cell} p-1.5`}>
+                  <span className="flex aspect-square items-center justify-center bg-white text-rb-black">
+                    <KcChar value={ch} size={34} />
+                  </span>
+                </td>
+              ))}
+            </tr>
+            <tr>
+              {LABELS.map((l) => (
+                <td key={l} className={`${cell} bg-rb-yellow py-1.5 text-lg font-extrabold`}>
+                  {l}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+
+        <section aria-live="polite" className="flex flex-col gap-2">
+          <span className="text-base font-bold">Pertanyaan</span>
+          {item ? (
+            <div className="grid grid-cols-4">
+              {item.shown.map((ch, i) => (
+                <span key={i} className={`${cell} -ml-0.5 p-2 first:ml-0`}>
+                  <span className="flex aspect-square items-center justify-center bg-white text-rb-black">
+                    <KcChar value={ch} size={52} />
+                  </span>
                 </span>
-                <span className="text-xs font-extrabold text-brand-600">{LABELS[i]}</span>
-              </div>
+              ))}
+            </div>
+          ) : (
+            <div className={`${cell} px-4 py-10 text-center text-sm font-semibold`}>
+              Kolom ini sudah selesai. Kolom berikutnya mulai otomatis dalam {secs} detik.
+            </div>
+          )}
+          <div className="grid grid-cols-5" role="group" aria-label="Pilihan jawaban">
+            {LABELS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                disabled={!item}
+                onClick={() => choose(l)}
+                className={`${cell} -ml-0.5 h-14 touch-manipulation bg-white text-2xl font-extrabold first:ml-0 hover:bg-rb-yellow/40 active:bg-rb-yellow disabled:opacity-40`}
+              >
+                {l}
+              </button>
             ))}
           </div>
         </section>
 
-        <section aria-live="polite" className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-3 py-5">
-          {item ? (
-            <>
-              <span className="text-xs font-bold text-muted">
-                Soal {index + 1} dari {config.butir} · mana yang hilang?
-              </span>
-              <div className="flex gap-2 text-ink">
-                {item.shown.map((ch, i) => (
-                  <span key={i} className="flex h-16 w-16 items-center justify-center rounded-xl bg-surface">
-                    <KcChar value={ch} size={38} />
-                  </span>
-                ))}
-              </div>
-            </>
-          ) : (
-            <span className="py-4 text-center text-sm font-semibold">
-              Kolom ini sudah selesai. Kolom berikutnya mulai otomatis dalam {secs} detik.
-            </span>
-          )}
-        </section>
-
-        <div className="mt-auto grid grid-cols-5 gap-2 pb-[env(safe-area-inset-bottom)]">
-          {LABELS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              disabled={!item}
-              onClick={() => choose(l)}
-              className="h-16 touch-manipulation rounded-xl bg-navy-900 text-2xl font-extrabold text-white active:bg-brand-600 disabled:opacity-40"
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-        <p className="text-center text-xs text-muted">
-          Tekan huruf dari karakter yang hilang. Tidak bisa kembali ke soal sebelumnya. Di laptop bisa memakai tombol A–E
-          atau 1–5.
+        <p className="mt-auto text-center text-xs text-[#666]">
+          Kolom {k + 1} dari {config.kolom} · soal {Math.min(index + 1, config.butir)} dari {config.butir}
+          {saveNote === "menyimpan" && " · menyimpan…"}
+          {saveNote === "gagal" && " · belum tersimpan, dicoba lagi di kolom berikut"}
+          <br />
+          Pilih huruf dari karakter yang tidak ada di pertanyaan. Di laptop bisa memakai tombol A–E atau 1–5.
         </p>
       </main>
     </div>
