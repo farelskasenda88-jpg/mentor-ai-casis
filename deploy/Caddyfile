@@ -1,0 +1,8 @@
+# Pintu depan HTTPS untuk Mentor AI di VPS.
+# Sertifikat HTTPS (gembok) dibuat dan diperpanjang otomatis oleh Caddy (Let's Encrypt).
+# Daftar alamat diambil dari variabel SITE_ADDRESSES, contoh:
+#   SITE_ADDRESSES=mentoraicasis.com, www.mentoraicasis.com, srv2264075.hstgr.cloud
+{$SITE_ADDRESSES} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

@@ -11,7 +11,7 @@ SMA Taruna Nusantara, Satpam, dan program lain. Versi 1: aplikasi web + PWA.
 | Otak | Database paket, kelas, jadwal; aturan buka konten dari tanggal mulai (WITA) | Selesai |
 | Mata | Tampilan siswa sesuai mockup, PWA | Selesai |
 | Tangan | Kuis/try out bernilai otomatis, bank soal, bahan belajar, rekap nilai, panel admin & pelatih | Selesai |
-| Kaki | Docker di VPS, domain mentoraicasis.com, HTTPS, cadangan data | Berkas Docker sudah ada |
+| Kaki | Docker di VPS, domain mentoraicasis.com, HTTPS, cadangan data | Sedang dipasang di VPS Hostinger |
 
 ## Menjalankan di komputer pengembang
 
@@ -29,13 +29,8 @@ Pemeriksaan: `npm run typecheck`, `npm run lint`, `npm test`.
 
 ## Menjalankan di VPS
 
-```bash
-cp .env.example .env        # isi APP_URL, POSTGRES_PASSWORD, data admin
-docker compose up -d --build
-docker compose run --rm migrate npx prisma db seed   # sekali saja, membuat admin pertama
-```
-
-Aplikasi berjalan di port 3000 lokal VPS. Pasang reverse proxy HTTPS (mis. Caddy) yang mengarah ke port itu.
+Lihat [DEPLOY-VPS.md](DEPLOY-VPS.md): Docker Compose (database, aplikasi, HTTPS otomatis lewat Caddy),
+bisa dipasang lewat Docker Manager Hostinger atau `docker compose up -d --build`.
 
 ## Peran pengguna
 

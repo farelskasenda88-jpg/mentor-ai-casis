@@ -1,13 +1,22 @@
-# Menjalankan Mentor AI + PostgreSQL di VPS: `docker compose up -d --build`
-# Isi file .env lebih dulu (lihat .env.example).
+# Menjalankan Mentor AI di VPS (mis. Hostinger Docker Manager, atau `docker compose up -d --build`).
+# Variabel yang wajib diisi (di Docker Manager: bagian Environment, atau file .env):
+#   POSTGRES_PASSWORD   sandi database (acak, panjang; tidak perlu dihafal)
+#   APP_URL             alamat utama, mis. https://mentoraicasis.com
+#   SITE_ADDRESSES      semua alamat yang dilayani, dipisah koma,
+#                       mis. mentoraicasis.com, www.mentoraicasis.com, srv2264075.hstgr.cloud
+#   SEED_ADMIN_NAME / SEED_ADMIN_PHONE / SEED_ADMIN_PASSWORD   admin pertama (hanya bila database kosong)
+# Opsional, sekali pakai saat pindah dari Vercel (hapus lagi setelah berhasil):
+#   NEON_DATABASE_URL       salin isi database lama dari Neon (hanya bila database VPS masih kosong)
+#   BLOB_READ_WRITE_TOKEN   salin file unggahan lama dari Vercel Blob
+# Opsional: UJI_COBA=1 menampilkan tanda "uji coba".
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: mentor_ai
       POSTGRES_USER: ${POSTGRES_USER:-mentor}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD}
       TZ: Asia/Makassar
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -16,17 +25,58 @@ services:
       interval: 5s
       retries: 10
 
-  # Menerapkan perubahan struktur database, lalu selesai.
-  migrate:
-    build:
-      context: .
-      target: build
-    command: ["npx", "prisma", "migrate", "deploy"]
+  # Sekali pakai: salin database lama dari Neon bila NEON_DATABASE_URL diisi DAN database VPS masih kosong.
+  import-neon:
+    image: postgres:17-alpine
     depends_on:
       db:
         condition: service_healthy
     environment:
+      NEON_DATABASE_URL: ${NEON_DATABASE_URL:-}
+      LOCAL_URL: postgresql://${POSTGRES_USER:-mentor}:${POSTGRES_PASSWORD}@db:5432/mentor_ai
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        if [ -z "$$NEON_DATABASE_URL" ]; then echo "Impor Neon dilewati: NEON_DATABASE_URL kosong."; exit 0; fi
+        if [ -n "$$(psql "$$LOCAL_URL" -tAc "select to_regclass('public._prisma_migrations')")" ]; then
+          echo "Impor Neon dilewati: database VPS sudah berisi data."; exit 0
+        fi
+        echo "Menyalin database dari Neon..."
+        set -e
+        pg_dump --no-owner --no-acl --schema=public "$$NEON_DATABASE_URL" > /tmp/neon.sql
+        {
+          echo "DROP SCHEMA IF EXISTS public CASCADE;"
+          grep -q "^CREATE SCHEMA public;" /tmp/neon.sql || echo "CREATE SCHEMA public;"
+          cat /tmp/neon.sql
+        } | psql -v ON_ERROR_STOP=1 -1 -q "$$LOCAL_URL"
+        echo "Impor Neon selesai."
+
+  # Menerapkan perubahan struktur database, data awal (program + admin pertama), lalu selesai.
+  migrate:
+    build:
+      context: .
+      target: build
+    depends_on:
+      import-neon:
+        condition: service_completed_successfully
+    environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-mentor}:${POSTGRES_PASSWORD}@db:5432/mentor_ai?schema=public
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-}
+      SEED_ADMIN_PHONE: ${SEED_ADMIN_PHONE:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      UJI_COBA: ${UJI_COBA:-}
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        npx prisma migrate deploy
+        npx prisma db seed
+        node scripts/impor-blob.mjs
+        chown -R 1001:1001 /app/uploads
 
   app:
     build: .
@@ -36,13 +86,34 @@ services:
         condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-mentor}:${POSTGRES_PASSWORD}@db:5432/mentor_ai?schema=public
-      APP_URL: ${APP_URL:?isi APP_URL di .env}
+      APP_URL: ${APP_URL:?isi APP_URL}
+      UJI_COBA: ${UJI_COBA:-}
       UPLOAD_DIR: /app/uploads # PDF materi & gambar soal
     volumes:
       - uploads:/app/uploads
     ports:
-      - "127.0.0.1:3000:3000" # hanya diakses lewat reverse proxy HTTPS (Caddy/Nginx)
+      - "127.0.0.1:3000:3000" # dari luar hanya lewat Caddy (HTTPS)
+
+  # Pintu depan HTTPS: sertifikat dibuat otomatis untuk setiap alamat di SITE_ADDRESSES.
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      SITE_ADDRESSES: ${SITE_ADDRESSES:?isi SITE_ADDRESSES}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
 
 volumes:
   db-data:
   uploads:
+  caddy-data:
+  caddy-config:
