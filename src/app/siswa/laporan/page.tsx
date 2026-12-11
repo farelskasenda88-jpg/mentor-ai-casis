@@ -92,7 +92,7 @@ export default async function LaporanSiswa() {
             </div>
             <p className="text-xs text-muted">
               Try out {formatScore(rank.tryoutAverage)} · kuis {formatScore(rank.quizAverage)}. Peringkat dihitung dari
-              nilai terbaik tiap kuis dan try out. Nama dan nilai teman tidak ditampilkan.
+              nilai terakhir tiap kuis dan try out. Nama dan nilai teman tidak ditampilkan.
             </p>
             {rank.weakest && (
               <Notice tone="warn">

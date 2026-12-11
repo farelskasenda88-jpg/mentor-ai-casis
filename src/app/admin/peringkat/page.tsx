@@ -40,7 +40,7 @@ export default async function PeringkatPage({
       </div>
       <p className="text-sm text-muted">
         Nilai gabungan = rata-rata dari rata-rata try out (termasuk nilai tes dari guru) dan rata-rata kuis, memakai nilai
-        terbaik tiap kuis. Siswa hanya melihat peringkatnya sendiri di aplikasi, tidak melihat nama atau nilai teman.
+        terakhir tiap kuis (bila diulang, yang dipakai pengerjaan terakhir). Siswa hanya melihat peringkatnya sendiri di aplikasi, tidak melihat nama atau nilai teman.
       </p>
 
       {programs.length > 1 && (

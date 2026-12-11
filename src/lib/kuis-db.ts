@@ -5,7 +5,7 @@ import { accessState, todayDate, type ScheduledSession } from "./jadwal";
 import { loadEnrollmentSchedule, type StudentSchedule } from "./jadwal-db";
 import type { QuestionOption, QuestionType } from "./bank-soal";
 import {
-  bestScore,
+  latestScore,
   gradeAttempt,
   isPlacementItem,
   mergeBreakdowns,
@@ -84,7 +84,8 @@ export type StudentAssessmentRow = {
   availability: Availability;
   attemptsUsed: number;
   inProgressId: string | null;
-  best: number | null;
+  /** Nilai pengerjaan terakhir yang dikumpulkan (yang dipakai di rekap). */
+  latest: number | null;
   lastAttemptId: string | null;
 };
 
@@ -122,7 +123,7 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
       availability: av,
       attemptsUsed: a.attempts.length,
       inProgressId: inProgress?.id ?? null,
-      best: bestScore(done.map((t) => t.score)),
+      latest: latestScore(done),
       lastAttemptId: done[0]?.id ?? null,
     });
   }
@@ -295,7 +296,7 @@ export type ScoreRow = {
   needsGrading: boolean;
 };
 
-/** Rekap nilai satu pendaftaran: nilai terbaik tiap kuis/try out + nilai dari pelatih + titik lemah. */
+/** Rekap nilai satu pendaftaran: nilai terakhir tiap kuis/try out + nilai dari pelatih + titik lemah. */
 export async function enrollmentRecap(enrollmentId: string) {
   await finalizeExpired({ enrollmentId });
   const [attempts, manual] = await Promise.all([
@@ -310,11 +311,9 @@ export async function enrollmentRecap(enrollmentId: string) {
       orderBy: { updatedAt: "desc" },
     }),
   ]);
+  // attempts urut dari yang terakhir dikumpulkan: yang pertama ditemui = nilai terakhir.
   const best = new Map<string, (typeof attempts)[number]>();
-  for (const t of attempts) {
-    const cur = best.get(t.assessmentId);
-    if (!cur || (t.score ?? -1) > (cur.score ?? -1)) best.set(t.assessmentId, t);
-  }
+  for (const t of attempts) if (!best.has(t.assessmentId)) best.set(t.assessmentId, t);
   const rows: ScoreRow[] = [
     ...[...best.values()].map((t) => ({
       key: t.assessmentId,
@@ -364,13 +363,13 @@ export async function placementFor(enrollmentId: string, programId: string, pass
   const [attempts, manual] = await Promise.all([
     db.attempt.findMany({
       where: { enrollmentId, submittedAt: { not: null }, assessment: { syllabusItemId: { in: ids } } },
-      select: { score: true, assessment: { select: { syllabusItemId: true } } },
+      select: { score: true, submittedAt: true, assessment: { select: { syllabusItemId: true } } },
     }),
     db.manualScore.findMany({ where: { enrollmentId, syllabusItemId: { in: ids } } }),
   ]);
   const parts: PlacementPart[] = items.map((i) => {
     const m = manual.find((x) => x.syllabusItemId === i.id);
-    const fromQuiz = bestScore(attempts.filter((t) => t.assessment.syllabusItemId === i.id).map((t) => t.score));
+    const fromQuiz = latestScore(attempts.filter((t) => t.assessment.syllabusItemId === i.id));
     return { itemId: i.id, label: i.topic, score: m?.score ?? fromQuiz };
   });
   return suggestPlacement(parts, passScore);
