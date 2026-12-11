@@ -9,7 +9,17 @@ import { logActivity } from "@/lib/aktivitas";
 import { canManageStaff } from "@/lib/peran";
 import { BCRYPT_COST } from "@/lib/password";
 import { createSession, deleteAllSessionsFor } from "@/lib/session";
-import { findPasswordReset, issuePasswordReset, resetEmailUrl, resetWhatsappUrl, RESET_HOURS } from "@/lib/atur-sandi";
+import {
+  findPasswordReset,
+  issuePasswordReset,
+  resetEmailUrl,
+  resetText,
+  resetWhatsappUrl,
+  RESET_HOURS,
+  SELF_RESET_COOLDOWN_MIN,
+  SELF_RESET_DAILY_CAP,
+} from "@/lib/atur-sandi";
+import { emailEnabled, sendEmail } from "@/lib/email";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { hashToken } from "@/lib/tokens";
 import { fieldErrors, NewPasswordSchema, type FormState } from "@/lib/validation";
@@ -57,6 +67,51 @@ export async function createResetLink(_prev: ResetLinkState, formData: FormData)
     who: `${target.name} (${ROLE_TEXT[target.role]}, ${formatPhone(target.phone)})`,
     message: `Tautan dibuat, berlaku ${RESET_HOURS} jam dan sekali pakai.`,
   };
+}
+
+const EmailSchema = z.object({ email: z.email({ error: "Email tidak valid. Contoh: nama@gmail.com" }) });
+
+/**
+ * Halaman publik "Lupa kata sandi": siswa mengetik email akunnya, tautan atur ulang terkirim otomatis.
+ * Tidak memakai requireRole karena penggunanya memang belum bisa masuk (sama seperti login).
+ * Jawaban selalu sama, baik email terdaftar maupun tidak, supaya orang lain tidak bisa menebak
+ * email siapa yang terdaftar (perlindungan data siswa, UU PDP).
+ */
+export async function requestResetByEmail(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!emailEnabled()) return { message: "Pengiriman email belum aktif. Hubungi admin lewat WhatsApp." };
+  const parsed = EmailSchema.safeParse({ email: String(formData.get("email") ?? "").trim() });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const email = parsed.data.email.toLowerCase();
+  const done: FormState = {
+    ok: true,
+    message: `Jika email ini terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek kotak masuk dan folder Spam. Tautan berlaku ${RESET_HOURS} jam.`,
+  };
+
+  const now = Date.now();
+  const sentToday = await db.passwordReset.count({
+    where: { createdById: null, createdAt: { gt: new Date(now - 24 * 60 * 60 * 1000) } },
+  });
+  if (sentToday >= SELF_RESET_DAILY_CAP) {
+    return { message: "Pengiriman email hari ini sedang penuh. Silakan hubungi admin lewat WhatsApp." };
+  }
+
+  const user = await db.user.findUnique({ where: { email }, select: { id: true, name: true, role: true, status: true } });
+  // Akun admin tidak bisa atur ulang sendiri lewat email (minta ke Super Admin), demi keamanan panel admin.
+  if (!user || user.status === "NONAKTIF" || user.role === "ADMIN" || user.role === "SUPERADMIN") return done;
+  const recent = await db.passwordReset.count({
+    where: { userId: user.id, createdById: null, createdAt: { gt: new Date(now - SELF_RESET_COOLDOWN_MIN * 60_000) } },
+  });
+  if (recent > 0) return done;
+
+  const url = await issuePasswordReset(user.id, null);
+  await sendEmail({
+    to: email,
+    subject: "Tautan kata sandi baru Mentor AI (Rumah Binlat)",
+    text:
+      resetText(user.name, url) +
+      "\n\nJika Anda tidak meminta kata sandi baru, abaikan email ini. Kata sandi lama tetap berlaku.\n\nRumah Binlat",
+  });
+  return done;
 }
 
 const ResetSchema = NewPasswordSchema.extend({ confirm: z.string() }).refine((d) => d.password === d.confirm, {

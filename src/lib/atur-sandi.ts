@@ -8,7 +8,8 @@ import { normalizePhone } from "./phone";
 export const RESET_HOURS = 24;
 
 /** Membuat tautan baru; tautan lama milik akun yang sama yang belum dipakai langsung dimatikan. */
-export async function issuePasswordReset(userId: string, createdById: string): Promise<string> {
+/** createdById = admin pembuat; null = diminta sendiri oleh pemilik akun (lewat email otomatis). */
+export async function issuePasswordReset(userId: string, createdById: string | null): Promise<string> {
   const token = newToken();
   const now = new Date();
   await db.$transaction([
@@ -37,7 +38,7 @@ export async function findPasswordReset(token: string) {
   return reset;
 }
 
-function resetText(name: string, url: string): string {
+export function resetText(name: string, url: string): string {
   return (
     `Halo ${name}, ini tautan untuk membuat kata sandi baru akun Mentor AI (Rumah Binlat): ${url} ` +
     `Tautan berlaku ${RESET_HOURS} jam dan hanya bisa dipakai sekali. Jangan bagikan tautan ini ke orang lain.`
@@ -66,3 +67,7 @@ export function adminWhatsapp(): string | null {
   const raw = process.env.ADMIN_WHATSAPP;
   return raw ? normalizePhone(raw) : null;
 }
+
+/** Batas email lupa sandi otomatis: satu akun sekali per 10 menit, seluruh aplikasi 90 per hari (Resend gratis 100/hari). */
+export const SELF_RESET_COOLDOWN_MIN = 10;
+export const SELF_RESET_DAILY_CAP = 90;

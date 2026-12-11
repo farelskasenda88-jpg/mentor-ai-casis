@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { changePassword, createResetLink, resetPassword } from "@/app/actions/sandi";
+import { changePassword, createResetLink, requestResetByEmail, resetPassword } from "@/app/actions/sandi";
 import { Button, Field, Notice } from "@/components/ui";
 
 /** Form sandi baru dari tautan atur ulang. */
@@ -29,6 +29,28 @@ export function ResetPasswordForm({ token }: { token: string }) {
         required
       />
       <Button disabled={pending}>{pending ? "Menyimpan…" : "Simpan kata sandi baru"}</Button>
+    </form>
+  );
+}
+
+/** Halaman lupa sandi: siswa mengetik email, tautan terkirim otomatis. */
+export function EmailResetForm() {
+  const [state, action, pending] = useActionState(requestResetByEmail, undefined);
+  if (state?.ok) return <Notice tone="ok">{state.message}</Notice>;
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      {state?.message && <Notice tone="danger">{state.message}</Notice>}
+      <Field
+        label="Email akun Anda"
+        name="email"
+        type="email"
+        autoComplete="email"
+        placeholder="nama@gmail.com"
+        hint="Email yang Anda isi saat mendaftar."
+        errors={state?.errors?.email}
+        required
+      />
+      <Button disabled={pending}>{pending ? "Mengirim…" : "Kirim tautan ke email saya"}</Button>
     </form>
   );
 }
