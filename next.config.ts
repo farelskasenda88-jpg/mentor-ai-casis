@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
     serverActions: {
-      // Unggah PDF materi / file bank soal + gambar. Vercel menolak kiriman > 4,5 MB.
-      bodySizeLimit: "4.5mb",
+      // Unggah PDF materi (maks. 25 MB) / file bank soal + gambar. Aplikasi berjalan di VPS sendiri.
+      bodySizeLimit: "26mb",
     },
   },
   // Service worker PWA: jangan di-cache browser supaya pembaruan langsung terpakai.

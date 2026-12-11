@@ -120,3 +120,21 @@ test("kolom bergeser: kunci berupa teks opsi, huruf di kolom gambar diabaikan", 
   assert.equal(r.drafts[0].options[4].image, null);
   assert.deepEqual(referencedImages(r.drafts), []);
 });
+
+test("baris bergeser satu kolom (template Tes Komputer): kunci dari kolom gambar", () => {
+  const row = ["13", "1", "Langkah pertama menyisipkan audio ke Word?", "", "Insert → Media", "", "Home → Paste", "", "File → Open", "", "View", "", "References", "A", "Pilih menu Insert lalu grup Media.", "catatan lain", "1"];
+  const r = parseQuestionRows([HEADER, row]);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(r.drafts[0].answer, "A");
+  assert.equal(r.drafts[0].explanation, "Pilih menu Insert lalu grup Media.");
+  assert.equal(r.drafts[0].options.length, 5);
+  assert.equal(r.warnings.length, 1);
+});
+
+test("baris bergeser: pembahasan yang memuat huruf opsi tidak dianggap kunci", () => {
+  const row = ["13", "1", "Shortcut untuk Replace?", "", "Ctrl+B", "", "Ctrl+I", "", "Ctrl+U", "", "Ctrl+F", "", "Ctrl+H", "E", "B = Bold, H = Replace.", "", "1"];
+  const r = parseQuestionRows([HEADER, row]);
+  assert.ok(r.ok);
+  if (r.ok) assert.equal(r.drafts[0].answer, "E");
+});

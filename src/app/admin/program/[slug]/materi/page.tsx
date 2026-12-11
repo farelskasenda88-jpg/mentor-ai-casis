@@ -47,7 +47,7 @@ export default async function MateriAdminPage({
       <ProgramNav slug={program.slug} name={program.name} active="materi" isAdmin={isAdminRole(user.role)} />
       <Notice tone="info">
         Bahan belajar ditempel ke materi silabus dan <strong>terbuka otomatis</strong> bagi tiap siswa mulai tanggal
-        pertemuannya. PDF/gambar maks. 4 MB per file. Video sebaiknya diunggah ke YouTube sebagai &quot;Tidak
+        pertemuannya. PDF/gambar maks. 25 MB per file. Video sebaiknya diunggah ke YouTube sebagai &quot;Tidak
         publik&quot; (gratis) lalu tempel tautannya.
       </Notice>
       {!ready.ok && <Notice tone="warn">{ready.reason} Video dan tautan tetap bisa ditambahkan.</Notice>}
