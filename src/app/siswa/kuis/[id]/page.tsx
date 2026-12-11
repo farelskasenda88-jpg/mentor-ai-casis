@@ -62,10 +62,10 @@ export default async function KuisIntro({
           {a.kind === "TRYOUT" && <li>Kerjakan sendiri seperti ujian sungguhan supaya nilaimu jujur menggambarkan kemampuanmu.</li>}
         </ul>
       </Card>
-      {a.best != null && (
+      {a.latest != null && (
         <Card className="flex items-center justify-between">
-          <span className="text-sm">Nilai terbaikmu</span>
-          <strong className="text-xl">{formatScore(a.best)}</strong>
+          <span className="text-sm">Nilai terakhirmu</span>
+          <strong className="text-xl">{formatScore(a.latest)}</strong>
         </Card>
       )}
       {canStart ? (

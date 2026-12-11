@@ -3,7 +3,7 @@ import { db } from "./db";
 import type { CurrentUser } from "./auth";
 import { finalizeExpired } from "./kuis-db";
 import {
-  bestScore,
+  latestScore,
   isPlacementItem,
   mergeBreakdowns,
   suggestPlacement,
@@ -54,6 +54,7 @@ export async function programSummary(
         enrollmentId: true,
         assessmentId: true,
         score: true,
+        submittedAt: true,
         breakdown: true,
         needsGrading: true,
         assessment: { select: { kind: true, syllabusItemId: true } },
@@ -70,10 +71,12 @@ export async function programSummary(
 
   return enrollments.map((e) => {
     const mine = attempts.filter((t) => t.enrollmentId === e.id);
-    const best = new Map<string, { kind: string; score: number | null }>();
+    // Nilai terakhir tiap kuis/try out (bukan nilai terbaik).
+    const best = new Map<string, { kind: string; score: number | null; at: Date }>();
     for (const t of mine) {
       const cur = best.get(t.assessmentId);
-      if (!cur || (t.score ?? -1) > (cur.score ?? -1)) best.set(t.assessmentId, { kind: t.assessment.kind, score: t.score });
+      if (t.submittedAt && (!cur || t.submittedAt > cur.at))
+        best.set(t.assessmentId, { kind: t.assessment.kind, score: t.score, at: t.submittedAt });
     }
     const myManual = manual.filter((m) => m.enrollmentId === e.id);
     const tryoutScores = [
@@ -87,7 +90,7 @@ export async function programSummary(
       label: i.topic,
       score:
         myManual.find((m) => m.syllabusItemId === i.id)?.score ??
-        bestScore(mine.filter((t) => t.assessment.syllabusItemId === i.id).map((t) => t.score)),
+        latestScore(mine.filter((t) => t.assessment.syllabusItemId === i.id)),
     }));
     return {
       enrollmentId: e.id,

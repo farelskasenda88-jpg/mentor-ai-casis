@@ -179,6 +179,42 @@ async function seedTestAccounts() {
 }
 
 /**
+ * Saat mode uji coba DIMATIKAN (UJI_COBA bukan "1"): kunci semua akun uji yang masih memakai sandi uji,
+ * supaya sandi uji yang pernah dibagikan tidak bisa dipakai masuk di situs sungguhan.
+ * - Admin RUBI 1–3, Guru Uji Polri, Siswa Uji Polri yang sandinya belum pernah diganti: NONAKTIF + sandi acak.
+ *   (Super Admin bisa mengaktifkan lagi Admin RUBI lalu mengirim tautan atur sandi.)
+ * - Akun data dummy (nama "... Dummy ...", nomor 0800-0000-00xx): NONAKTIF.
+ * Sesi masuk akun-akun itu juga dihapus. Aman dijalankan berulang kali.
+ */
+async function lockTestAccounts() {
+  if (process.env.UJI_COBA === "1") return;
+  const ujiHashes = Object.values(UJI_HASH) as string[];
+  const targets = await db.user.findMany({
+    where: {
+      status: { not: "NONAKTIF" },
+      OR: [
+        { passwordHash: { in: ujiHashes } },
+        { name: { contains: "Dummy" }, phone: { startsWith: "62800000000" } },
+      ],
+    },
+    select: { id: true, name: true, passwordHash: true },
+  });
+  for (const u of targets) {
+    await db.user.update({
+      where: { id: u.id },
+      data: {
+        status: "NONAKTIF",
+        ...(ujiHashes.includes(u.passwordHash)
+          ? { passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 12) }
+          : {}),
+      },
+    });
+    await db.session.deleteMany({ where: { userId: u.id } });
+    console.log(`Mode uji coba mati: akun uji "${u.name}" dinonaktifkan.`);
+  }
+}
+
+/**
  * Pemulihan darurat bila SEMUA admin lupa kata sandi (tidak ada admin lain yang bisa membuat tautan).
  * Isi PULIHKAN_ADMIN_HP (nomor akun admin) dan PULIHKAN_ADMIN_SANDI (sandi baru, min. 10 karakter)
  * di Vercel, deploy ulang, masuk, lalu HAPUS kedua variabel itu.
@@ -275,6 +311,7 @@ async function seedPolriTrial() {
 main()
   .then(seedRubiAdmins)
   .then(seedTestAccounts)
+  .then(lockTestAccounts)
   .then(() => seedSimulasiGuru(db))
   .catch((e) => {
     console.error(e);

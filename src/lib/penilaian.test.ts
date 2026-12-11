@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   SKD_THRESHOLDS,
   asThresholds,
-  bestScore,
+  latestScore,
   evaluateThresholds,
   gradeAttempt,
   gradeQuestion,
@@ -115,9 +115,12 @@ test("usulan penempatan: rata-rata >= ambang -> A, di bawah -> B, belum lengkap 
   assert.equal(suggestPlacement([], 61).status, "belum-lengkap");
 });
 
-test("bestScore & shuffled", () => {
-  assert.equal(bestScore([null, 40, 75.5, undefined]), 75.5);
-  assert.equal(bestScore([]), null);
+test("latestScore & shuffled", () => {
+  const d = (h: number) => new Date(Date.UTC(2026, 11, 11, h));
+  // Nilai terakhir dipakai walau lebih rendah; pengerjaan yang belum dikumpulkan diabaikan.
+  assert.equal(latestScore([{ score: 90, submittedAt: d(1) }, { score: 60, submittedAt: d(3) }, { score: 80, submittedAt: d(2) }]), 60);
+  assert.equal(latestScore([{ score: 50, submittedAt: d(1) }, { score: null, submittedAt: null }]), 50);
+  assert.equal(latestScore([]), null);
   const s = shuffled([1, 2, 3, 4], () => 0);
   assert.deepEqual([...s].sort(), [1, 2, 3, 4]);
 });

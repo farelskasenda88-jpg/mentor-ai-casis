@@ -136,10 +136,17 @@ export function suggestPlacement(parts: PlacementPart[], passScore: number): Pla
   return { status: "siap", parts, average, level: average >= passScore ? "A" : "B" };
 }
 
-/** Nilai terbaik dari beberapa pengerjaan (dipakai untuk rekap; kuis boleh diulang). */
-export function bestScore(scores: (number | null | undefined)[]): number | null {
-  const s = scores.filter((x): x is number => typeof x === "number");
-  return s.length ? Math.max(...s) : null;
+/**
+ * Nilai yang dipakai bila kuis/try out dikerjakan berulang: nilai pengerjaan TERAKHIR yang sudah
+ * dikumpulkan, baik naik maupun turun (keputusan pemilik 11 Des 2026: siswa belajar dengan mengulang).
+ */
+export function latestScore(attempts: { score: number | null | undefined; submittedAt: Date | null | undefined }[]): number | null {
+  let pick: { score: number | null | undefined; submittedAt: Date | null | undefined } | null = null;
+  for (const t of attempts) {
+    if (!t.submittedAt) continue;
+    if (!pick || t.submittedAt > pick.submittedAt!) pick = t;
+  }
+  return typeof pick?.score === "number" ? pick.score : null;
 }
 
 /** Acak urutan (Fisher–Yates) dengan sumber acak yang bisa diganti saat pengujian. */

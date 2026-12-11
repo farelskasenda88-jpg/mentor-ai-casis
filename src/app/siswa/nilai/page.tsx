@@ -64,7 +64,7 @@ export default async function NilaiSiswa() {
                 <strong className="text-sm leading-snug">{a.title}</strong>
                 <span className="text-xs text-muted">
                   {a.questionCount} soal · {a.durationMinutes} menit
-                  {a.best != null && ` · nilai terbaik ${formatScore(a.best)}`}
+                  {a.latest != null && ` · nilai terakhir ${formatScore(a.latest)}`}
                 </span>
               </span>
               <span

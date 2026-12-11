@@ -139,8 +139,8 @@ export default async function MateriDetail({ params }: { params: Promise<{ key: 
                 <strong className="text-sm">{a.title}</strong>
                 <span className="text-xs text-muted">
                   {a.availability.state === "terbuka"
-                    ? a.best != null
-                      ? `Nilai terbaikmu ${formatScore(a.best)}`
+                    ? a.latest != null
+                      ? `Nilai terakhirmu ${formatScore(a.latest)}`
                       : "Sudah bisa dikerjakan"
                     : a.availability.opensOn
                       ? `Terbuka ${formatDayLong(a.availability.opensOn)} (setelah pertemuan terakhir materi ini)`

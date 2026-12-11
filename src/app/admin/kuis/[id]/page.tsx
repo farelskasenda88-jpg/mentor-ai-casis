@@ -73,12 +73,13 @@ export default async function KuisDetail({
     const s = byStudent.get(t.studentId) ?? { name: t.student.name, best: null, skd: null, psiko: null, count: 0, last: null, open: false, grading: false };
     s.count++;
     if (t.submittedAt) {
-      if (s.best == null || (t.score ?? 0) > s.best) {
+      // Nilai yang dipakai = pengerjaan terakhir yang dikumpulkan.
+      if (!s.last || t.submittedAt > s.last) {
         s.best = t.score;
         s.skd = evaluateThresholds(t.breakdown as Breakdown | null, thresholds);
         s.psiko = evaluatePsikogram(t.breakdown as Breakdown | null, psikoLevel);
+        s.last = t.submittedAt;
       }
-      if (!s.last || t.submittedAt > s.last) s.last = t.submittedAt;
       if (t.needsGrading) s.grading = true;
     } else s.open = true;
     byStudent.set(t.studentId, s);
@@ -135,7 +136,7 @@ export default async function KuisDetail({
                 <thead className="bg-surface text-xs tracking-wide text-muted">
                   <tr>
                     <th className="px-3 py-2">SISWA</th>
-                    <th className="px-3 py-2">NILAI TERBAIK</th>
+                    <th className="px-3 py-2">NILAI TERAKHIR</th>
                     {thresholds.length > 0 && <th className="px-3 py-2">AMBANG BATAS</th>}
                     {psikoLevel && <th className="px-3 py-2">PSIKOGRAM</th>}
                     <th className="px-3 py-2">PENGERJAAN</th>
