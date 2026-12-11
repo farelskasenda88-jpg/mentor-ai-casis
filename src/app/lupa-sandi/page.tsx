@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { adminWhatsapp } from "@/lib/atur-sandi";
 import { Card, Logo } from "@/components/ui";
 
@@ -9,7 +10,10 @@ const WA_TEXT =
   "Halo admin Mentor AI Rumah Binlat, saya lupa kata sandi akun saya. Nama: ... Nomor HP akun: ... Mohon dikirimkan tautan atur ulang kata sandi.";
 
 // Halaman publik tanpa data pribadi.
-export default function LupaSandiPage() {
+export default async function LupaSandiPage() {
+  // Nomor WA admin dibaca dari ADMIN_WHATSAPP saat aplikasi berjalan (bukan saat build Docker),
+  // jadi halaman ini tidak boleh dibuat statis.
+  await connection();
   const wa = adminWhatsapp();
   return (
     <div className="min-h-dvh bg-navy-900 text-white">
