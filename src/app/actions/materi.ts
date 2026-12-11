@@ -40,7 +40,7 @@ export async function addMaterial(_prev: FormState, formData: FormData): Promise
     const file = formData.get("file");
     if (!(file instanceof File) || file.size === 0) return { errors: { file: ["Pilih file PDF atau gambar."] } };
     if (file.size > MAX_FILE_BYTES)
-      return { errors: { file: ["File maks. 4 MB. Perkecil PDF (mis. ilovepdf.com → Compress) atau pecah per bab."] } };
+      return { errors: { file: ["File maks. 25 MB. Perkecil PDF (mis. ilovepdf.com → Compress) atau pecah per bab."] } };
     const buf = Buffer.from(await file.arrayBuffer());
     const type = sniffType(buf);
     if (!type) return { errors: { file: ["Hanya PDF, JPG, PNG, WEBP, atau GIF."] } };

@@ -54,7 +54,7 @@ export function QuestionImportForm({ programId }: { programId: string }) {
         name="images"
         accept="image/png,image/jpeg,image/webp,image/gif"
         multiple
-        hint="Nama file harus sama dengan kolom NamaFileGambar / Gambar A–E (mis. 49.jpg). Maks. 1 MB per gambar, total ±4 MB sekali unggah."
+        hint="Nama file harus sama dengan kolom NamaFileGambar / Gambar A–E (mis. 49.jpg). Maks. 1 MB per gambar, total ±25 MB sekali unggah."
       />
       <Button disabled={pending}>{pending ? "Mengimpor…" : "Impor soal"}</Button>
     </form>
@@ -749,7 +749,7 @@ export function MaterialForm({ syllabusItemId }: { syllabusItemId: string }) {
           label="File"
           name="file"
           accept="application/pdf,image/png,image/jpeg,image/webp,image/gif"
-          hint="Maks. 4 MB. File hanya bisa dibuka siswa yang pertemuannya sudah terbuka."
+          hint="Maks. 25 MB. File hanya bisa dibuka siswa yang pertemuannya sudah terbuka."
           errors={state?.errors?.file}
         />
       ) : (

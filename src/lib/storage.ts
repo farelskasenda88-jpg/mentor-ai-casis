@@ -10,7 +10,8 @@ import path from "node:path";
 // - Di VPS/komputer sendiri: folder UPLOAD_DIR (bawaan ./uploads), di luar folder publik.
 // File TIDAK PERNAH dibuka langsung oleh browser; selalu lewat /berkas/[id] yang memeriksa hak akses.
 
-export const MAX_FILE_BYTES = 4 * 1024 * 1024; // batas kiriman ke server Vercel ±4,5 MB
+// Di VPS sendiri tidak ada batas kiriman Vercel (±4,5 MB), jadi PDF materi boleh sampai 25 MB.
+export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 1024 * 1024;
 
 export const ALLOWED_TYPES: Record<string, string> = {
