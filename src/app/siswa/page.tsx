@@ -20,6 +20,7 @@ import { listStudentAssessments } from "@/lib/kuis-db";
 import { Logo, Notice } from "@/components/ui";
 import { Icon, SessionRow, SiswaShell } from "@/components/siswa-shell";
 import { InstallApp } from "@/components/pwa";
+import { AdminWaButton } from "@/components/admin-wa";
 
 export const metadata: Metadata = { title: "Beranda" };
 
@@ -97,6 +98,11 @@ export default async function BerandaSiswa() {
         <Notice tone="info">
           Admin belum mengatur {s.missing.join(", ")}. Jadwal dan materi akan muncul otomatis setelah diatur.
         </Notice>
+      )}
+      {s && !ready && (
+        <AdminWaButton
+          text={`Halo admin Mentor AI Rumah Binlat, saya ${user.name} sudah mendaftar di aplikasi. Mohon dibantu memilih paket dan kelas.`}
+        />
       )}
       {progress?.notStarted && (
         <Notice tone="info">

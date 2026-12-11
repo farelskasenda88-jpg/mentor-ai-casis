@@ -20,6 +20,7 @@ Isi `docker-compose.yml`:
 | `APP_URL` | `https://mentoraicasis.com` |
 | `SITE_ADDRESSES` | `mentoraicasis.com, www.mentoraicasis.com, srv2264075.hstgr.cloud` |
 | `SEED_ADMIN_NAME`, `SEED_ADMIN_PHONE`, `SEED_ADMIN_PASSWORD` | admin pertama, hanya dipakai bila database kosong |
+| `ADMIN_WHATSAPP` | nomor WhatsApp admin, mis. `0812xxxxxxxx`; memunculkan tombol "Hubungi admin lewat WhatsApp" (lupa sandi, menunggu persetujuan, akun & paket siswa) |
 | `UJI_COBA` | `1` selama masa uji coba (menampilkan tanda uji coba) |
 | `NEON_DATABASE_URL` | sekali pakai: isi `DATABASE_URL_UNPOOLED` dari Vercel; hapus setelah berhasil |
 | `BLOB_READ_WRITE_TOKEN` | sekali pakai: token Vercel Blob; hapus setelah berhasil |
