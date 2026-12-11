@@ -29,9 +29,9 @@ export function sessionStatus(s: Pick<ScheduledSession, "date">, today: Date, la
   return state;
 }
 
-/** Bulan belajar yang sedang berjalan (1 bulan belajar = 4 minggu), dibatasi 1..durasi paket. */
-export function currentStudyMonth(start: Date, today: Date, months: number): number {
-  const m = Math.floor(daysBetween(start, today) / DAYS_PER_STUDY_MONTH) + 1;
+/** Bulan belajar yang sedang berjalan (1 bulan belajar = 4 minggu; paket padat 2 minggu), dibatasi 1..jumlah bulan. */
+export function currentStudyMonth(start: Date, today: Date, months: number, daysPerMonth = DAYS_PER_STUDY_MONTH): number {
+  const m = Math.floor(daysBetween(start, today) / daysPerMonth) + 1;
   return Math.min(Math.max(m, 1), Math.max(months, 1));
 }
 
@@ -45,26 +45,46 @@ export type StudyWeek = {
   sessions: ScheduledSession[];
 };
 
-/** Membagi pertemuan satu bulan belajar menjadi 4 minggu. */
+/**
+ * Membagi pertemuan satu bulan belajar menjadi minggu-minggu (4 minggu; paket padat 2 minggu).
+ * Pertemuan matrikulasi tidak ikut di sini (ditampilkan terpisah).
+ */
 export function weeksOfMonth(
   sessions: ScheduledSession[],
   start: Date,
   lastDay: Date,
   month: number,
   today: Date,
+  daysPerMonth = DAYS_PER_STUDY_MONTH,
 ): StudyWeek[] {
-  const monthStart = addDays(start, (month - 1) * DAYS_PER_STUDY_MONTH);
+  const monthStart = addDays(start, (month - 1) * daysPerMonth);
   const weeks: StudyWeek[] = [];
-  for (let w = 0; w < 4; w++) {
+  for (let w = 0; w < daysPerMonth / 7; w++) {
     const from = addDays(monthStart, w * 7);
     if (from > lastDay) break;
     const end = addDays(from, 6);
     const to = end > lastDay ? lastDay : end;
-    const list = sessions.filter((s) => s.month === month && s.date && s.date >= from && s.date <= to);
+    const list = sessions.filter(
+      (s) => s.month === month && s.phase !== "MATRIKULASI" && s.date && s.date >= from && s.date <= to,
+    );
     const state: WeekState = to < today ? "selesai" : from > today ? "terkunci" : "berjalan";
     weeks.push({ week: w + 1, from, to, state, sessions: list });
   }
   return weeks;
+}
+
+/** Jam pertemuan untuk ditampilkan; pertemuan matrikulasi tidak punya jam tetap (belajar mandiri). */
+export function whenLabel(s: Pick<ScheduledSession, "startTime" | "phase">): string {
+  return s.startTime ? formatTime(s.startTime) : s.phase === "MATRIKULASI" ? "Kejar" : "";
+}
+
+/** Ringkasan matrikulasi: berapa pertemuan yang sudah terbuka dan kapan masa kejar selesai. */
+export function matriculationProgress(sessions: ScheduledSession[], today: Date) {
+  const list = sessions.filter((s) => s.phase === "MATRIKULASI" && s.date);
+  if (!list.length) return null;
+  const opened = list.filter((s) => s.date! <= today).length;
+  const until = list.reduce((d, s) => (s.date! > d ? s.date! : d), list[0].date!);
+  return { total: list.length, opened, until, done: today > until };
 }
 
 /** Try out berikutnya (hari ini atau sesudahnya). */

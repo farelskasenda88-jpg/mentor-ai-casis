@@ -5,6 +5,8 @@ import { formatDateId } from "@/lib/date";
 import { todayDate } from "@/lib/jadwal";
 import { DELIVERY_LABEL } from "@/lib/paket";
 import {
+  matriculationProgress,
+  whenLabel,
   LEVEL_LABEL,
   daysBetween,
   formatDayLong,
@@ -33,6 +35,7 @@ export default async function BerandaSiswa() {
   const todays = ready ? s.sessions.filter((x) => x.date?.getTime() === today.getTime()) : [];
   const upcoming = ready ? s.sessions.find((x) => x.date && x.date > today) : undefined;
   const tryout = ready && !progress!.ended ? nextTryout(s.sessions, today) : null;
+  const matr = ready ? matriculationProgress(s.sessions, today) : null;
   const openQuizzes =
     ready && !progress!.ended
       ? (await listStudentAssessments(user.id, s)).filter(
@@ -119,6 +122,25 @@ export default async function BerandaSiswa() {
         </Notice>
       )}
 
+      {matr && !matr.done && (
+        <Link
+          href="/siswa/jadwal"
+          className="flex flex-col gap-1.5 rounded-2xl border-2 border-gold-400 bg-white px-4 py-3.5"
+        >
+          <strong className="text-sm">Matrikulasi: kejar materi yang terlewat</strong>
+          <span className="text-xs text-muted">
+            {matr.opened} dari {matr.total} pertemuan sudah terbuka · target selesai {formatDateId(matr.until)}. Kerjakan
+            materi dan kuisnya supaya hasilmu setara dengan teman yang mulai lebih dulu.
+          </span>
+          <span className="h-2 overflow-hidden rounded-full bg-line">
+            <span
+              className="block h-full rounded-full bg-gold-400"
+              style={{ width: `${Math.round((matr.opened / matr.total) * 100)}%` }}
+            />
+          </span>
+        </Link>
+      )}
+
       {tryout && tryout.date && (
         <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-white px-4 py-3.5">
           <div className="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl bg-danger-50 text-danger-600">
@@ -134,7 +156,8 @@ export default async function BerandaSiswa() {
           <div className="flex flex-col gap-0.5">
             <strong className="text-sm">{tryout.topic}</strong>
             <span className="text-xs text-muted">
-              {formatDayLong(tryout.date)} · {formatTime(tryout.startTime)} WITA
+              {formatDayLong(tryout.date)} ·{" "}
+              {tryout.startTime ? `${formatTime(tryout.startTime)} WITA` : "matrikulasi, dikerjakan mandiri"}
               {/penempatan/i.test(tryout.topic) && " · menentukan Kelas A atau B"}
             </span>
           </div>
@@ -156,7 +179,7 @@ export default async function BerandaSiswa() {
                   key={x.key}
                   session={x}
                   status={sessionStatus(x, today, s.lastDay)}
-                  when={formatTime(x.startTime)}
+                  when={whenLabel(x)}
                 />
               ))}
             </div>

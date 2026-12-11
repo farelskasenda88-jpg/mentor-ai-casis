@@ -69,7 +69,10 @@ export default async function MateriDetail({ params }: { params: Promise<{ key: 
           </span>
         )}
       </h1>
-      <p className="text-xs text-[#b8c2d6]">{monthLabel(x.month)}</p>
+      <p className="text-xs text-[#b8c2d6]">
+        {monthLabel(x.month, x.phase === "MATRIKULASI" ? null : x.phase)}
+        {x.phase === "MATRIKULASI" && " · Matrikulasi"}
+      </p>
     </header>
   );
 
@@ -79,7 +82,11 @@ export default async function MateriDetail({ params }: { params: Promise<{ key: 
         <div className="flex grow flex-col gap-0.5">
           <span className="text-xs text-muted">Jadwal pertemuan</span>
           <strong className="text-sm">
-            {x.date ? `${formatDayLong(x.date)} · ${formatTime(x.startTime)}–${formatTime(x.endTime)} WITA` : "Belum terjadwal"}
+            {!x.date
+              ? "Belum terjadwal"
+              : x.startTime
+                ? `${formatDayLong(x.date)} · ${formatTime(x.startTime)}–${formatTime(x.endTime)} WITA`
+                : `Terbuka ${formatDayLong(x.date)} · matrikulasi, dipelajari mandiri`}
           </strong>
           {x.room && <span className="text-xs text-muted">{x.room}</span>}
         </div>

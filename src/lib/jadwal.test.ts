@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { parseDateOnly } from "./date";
 import {
   DEFAULT_WEEKLY_SLOTS,
+  MAX_LATE_DAYS,
+  addDays,
+  lateMonths,
+  monthSource,
   accessState,
   accessUntil,
   addMonths,
@@ -144,4 +148,46 @@ test("aturan buka konten", () => {
   assert.equal(accessState({ date: d("2027-01-04") }, d("2027-03-01"), last), "terbuka");
   assert.equal(accessState({ date: d("2027-01-04") }, d("2027-07-04"), last), "berakhir");
   assert.equal(accessState({ date: null }, d("2027-03-01"), last), "terkunci");
+});
+
+test("sementara: paket 12 bulan = bulan 7–11 pendalaman (ulang Modul 1–5), bulan 12 simulasi seleksi", () => {
+  assert.deepEqual(monthSource(7, 6, 12), { month: 2, phase: "PENDALAMAN" });
+  assert.deepEqual(monthSource(11, 6, 12), { month: 6, phase: "PENDALAMAN" });
+  assert.deepEqual(monthSource(12, 6, 12), { month: null, phase: "SIMULASI" });
+  assert.deepEqual(monthSource(6, 6, 12), { month: 6, phase: null });
+  const s = buildSchedule({ startDate: d("2027-01-04"), durationMonths: 12, level: "B", items: polri, slots: DEFAULT_WEEKLY_SLOTS });
+  const months = new Set(s.map((x) => x.month));
+  assert.equal(months.size, 12);
+  assert.ok(s.filter((x) => x.month === 9).every((x) => x.phase === "PENDALAMAN"));
+  const sim = s.filter((x) => x.month === 12);
+  assert.ok(sim.length > 0 && sim.every((x) => x.phase === "SIMULASI" && x.kind !== "MATERI"));
+  // Kunci tetap unik walau materi diulang.
+  assert.equal(new Set(s.map((x) => x.key)).size, s.length);
+  // Semua pertemuan masih dalam masa akses paket.
+  const last = accessUntil(d("2027-01-04"), 12);
+  assert.ok(s.every((x) => !x.date || x.date <= last));
+});
+
+test("sementara: paket padat 3 bulan memuat materi 6 bulan (bulan belajar 2 minggu)", () => {
+  const s = buildSchedule({ startDate: d("2027-01-04"), durationMonths: 3, level: "A", items: polri, slots: DEFAULT_WEEKLY_SLOTS, pace: 2 });
+  assert.equal(s.length, 288);
+  assert.equal(s.filter((x) => !x.date).length, 0);
+  assert.ok(s.every((x) => x.date! <= accessUntil(d("2027-01-04"), 3)));
+  // Bulan belajar 2 dimulai 2 minggu setelah tanggal mulai.
+  const m2 = s.filter((x) => x.month === 2).map((x) => x.date!.getTime());
+  assert.equal(dateKey(new Date(Math.min(...m2))), "2027-01-18");
+});
+
+test("sementara: matrikulasi 2 minggu per bulan tertinggal, maks. 3 bulan", () => {
+  assert.equal(lateMonths(d("2027-01-04"), d("2027-01-04")), 0);
+  assert.equal(lateMonths(d("2027-01-04"), d("2027-01-20")), 1);
+  assert.equal(lateMonths(d("2027-01-04"), d("2027-03-29")), 3);
+  assert.equal(MAX_LATE_DAYS, 84);
+  const joinedAt = d("2027-03-01"); // masuk bulan belajar ke-3 (56 hari terlambat = 2 bulan)
+  const s = buildSchedule({ startDate: d("2027-01-04"), durationMonths: 12, level: "C", items: polri, slots: DEFAULT_WEEKLY_SLOTS, joinedAt });
+  const matr = s.filter((x) => x.phase === "MATRIKULASI");
+  assert.equal(matr.length, 96); // bulan 1–2 (48 + 48 pertemuan)
+  assert.ok(matr.every((x) => x.date! >= joinedAt && x.date! < addDays(joinedAt, 28) && x.startTime === null));
+  // Tidak ada pertemuan yang tanggalnya sebelum siswa bergabung.
+  assert.ok(s.every((x) => !x.date || x.date >= joinedAt));
 });

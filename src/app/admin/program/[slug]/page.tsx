@@ -48,7 +48,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
   const packageOptions = program.packages
     .filter((p) => p.active)
-    .map((p) => ({ id: p.id, label: `${p.name} (${DELIVERY_LABEL[p.deliveryMode]}, ${p.durationMonths} bln)` }));
+    .map((p) => ({ id: p.id, label: `${p.name} (${DELIVERY_LABEL[p.deliveryMode]}, ${p.durationMonths} bln${p.intensive ? ", padat" : ""})` }));
   const today = todayDate();
   const classOptions = program.classGroups
     .filter((c) => c.active)
@@ -75,7 +75,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                   <span className="flex flex-col">
                     <strong>{p.name}</strong>
                     <span className="text-muted">
-                      {DELIVERY_LABEL[p.deliveryMode]} · {p.durationMonths} bulan ·{" "}
+                      {DELIVERY_LABEL[p.deliveryMode]} · {p.durationMonths} bulan{p.intensive ? " (padat: materi 2x lipat)" : ""} ·{" "}
                       {p.priceRupiah != null ? formatRupiah(p.priceRupiah) : "harga belum diisi"} · {p._count.enrollments}{" "}
                       siswa
                     </span>
@@ -213,6 +213,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                     {e.startDate && e.accessUntil
                       ? `Belajar ${formatDateId(e.startDate)} – ${formatDateId(e.accessUntil)}`
                       : "Jadwal belum lengkap"}
+                    {e.joinedAt && ` · matrikulasi sejak ${formatDateId(e.joinedAt)}`}
                   </span>
                 </div>
                 <EnrollmentForm

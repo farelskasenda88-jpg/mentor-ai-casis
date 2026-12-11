@@ -209,6 +209,8 @@ model Package {
   promoLabel       String?
   promoUntil       DateTime?    @db.Date
   description      String?
+  // Paket padat: materi 2x lipat durasi paket (1 bulan belajar = 2 minggu). Aturan sementara 11 Des 2026.
+  intensive        Boolean      @default(false)
   active           Boolean      @default(true)
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
@@ -305,6 +307,8 @@ model Enrollment {
   level        ClassLevel  @default(C)
   // Akses berakhir (tanggal terakhir boleh belajar), dihitung dari tanggal mulai + durasi paket.
   accessUntil  DateTime?   @db.Date
+  // Matrikulasi: tanggal siswa masuk kelas angkatan yang sudah berjalan (kosong = ikut dari awal).
+  joinedAt     DateTime?   @db.Date
   // Terisi saat tingkat A/B sudah ditetapkan (otomatis dari try out penempatan, atau oleh admin).
   // Selama kosong, sistem boleh menetapkan tingkat otomatis.
   placedAt     DateTime?

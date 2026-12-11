@@ -10,6 +10,7 @@ type Pkg = {
   promoPriceRupiah: number | null;
   promoLabel: string | null;
   promoUntil: Date | null;
+  intensive?: boolean;
 };
 
 const MODES: DeliveryMode[] = ["ONLINE", "HYBRID", "TATAP_MUKA"];
@@ -39,7 +40,7 @@ export function PriceList({ packages, today, currentId }: { packages: Pkg[]; tod
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="flex grow flex-col">
                     <span className="text-sm font-bold">
-                      {p.durationMonths} bulan
+                      {p.durationMonths} bulan{p.intensive ? ` · padat (materi ${p.durationMonths * 2} bulan)` : ""}
                       {p.id === currentId && (
                         <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] text-brand-600">
                           Paketmu

@@ -29,6 +29,9 @@ export type StudentSchedule = {
   packageName: string | null;
   deliveryMode: "ONLINE" | "HYBRID" | "TATAP_MUKA" | null;
   durationMonths: number | null;
+  intensive: boolean;
+  /** Tanggal masuk kelas angkatan yang sudah berjalan (matrikulasi), null bila ikut dari awal. */
+  joinedAt: Date | null;
   className: string | null;
   level: Level;
   start: Date | null;
@@ -44,7 +47,7 @@ export async function loadEnrollmentSchedule(enrollmentId: string, studentId?: s
     where: { id: enrollmentId, ...(studentId ? { studentId } : {}) },
     include: {
       program: { select: { id: true, name: true } },
-      package: { select: { name: true, durationMonths: true, deliveryMode: true } },
+      package: { select: { name: true, durationMonths: true, deliveryMode: true, intensive: true } },
       classGroup: { include: { slots: true } },
     },
   });
@@ -64,6 +67,9 @@ export async function loadEnrollmentSchedule(enrollmentId: string, studentId?: s
       level: e.level,
       items,
       slots: e.classGroup!.slots,
+      pace: e.package!.intensive ? 2 : 1,
+      // Matrikulasi hanya untuk kelas angkatan (kelas mandiri mulai di tanggal siswa sendiri).
+      joinedAt: e.classGroup!.mode === "ANGKATAN" ? e.joinedAt : null,
     });
   }
   return {
@@ -73,6 +79,8 @@ export async function loadEnrollmentSchedule(enrollmentId: string, studentId?: s
     packageName: e.package?.name ?? null,
     deliveryMode: e.package?.deliveryMode ?? null,
     durationMonths: e.package?.durationMonths ?? null,
+    intensive: e.package?.intensive ?? false,
+    joinedAt: e.classGroup?.mode === "ANGKATAN" ? e.joinedAt : null,
     className: e.classGroup?.name ?? null,
     level: e.level,
     start,
