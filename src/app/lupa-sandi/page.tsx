@@ -16,16 +16,23 @@ export default async function LupaSandiPage() {
   await connection();
   const wa = adminWhatsapp();
   return (
-    <div className="min-h-dvh bg-navy-900 text-white">
-      <div className="mx-auto flex min-h-dvh max-w-sm flex-col gap-6 px-6 pb-8 pt-14">
+    // Latar putih dan aksen warna Rumah Binlat, sama dengan halaman masuk.
+    <div className="min-h-dvh bg-white text-rb-black">
+      <div aria-hidden="true" className="h-2 bg-rb-red" />
+      <div className="mx-auto flex min-h-dvh max-w-sm flex-col gap-6 px-6 pb-8 pt-12">
         <div className="flex flex-col items-center gap-3 text-center">
-          <Logo size={88} />
+          <div className="rounded-full bg-white p-1 shadow-[0_6px_24px_rgba(0,0,0,0.18)] ring-4 ring-rb-yellow">
+            <Logo size={88} />
+          </div>
           <h1 className="text-2xl font-extrabold">Lupa kata sandi?</h1>
         </div>
         <Card className="flex flex-col gap-3 text-sm leading-relaxed text-ink">
           <ol className="flex list-decimal flex-col gap-2 pl-5">
             <li>Hubungi admin Rumah Binlat lewat WhatsApp dari nomor HP yang terdaftar di akun Anda.</li>
-            <li>Admin mengirimkan <strong>tautan atur ulang kata sandi</strong> ke WhatsApp Anda.</li>
+            <li>
+              Admin mengirimkan <strong>tautan atur ulang kata sandi</strong> ke WhatsApp Anda, atau ke email Anda
+              bila email dicantumkan saat mendaftar.
+            </li>
             <li>Buka tautan itu dan buat kata sandi baru. Tautan berlaku 24 jam dan hanya bisa dipakai sekali.</li>
           </ol>
           <p className="text-xs text-muted">
@@ -43,11 +50,11 @@ export default async function LupaSandiPage() {
             Hubungi admin lewat WhatsApp
           </a>
         ) : (
-          <p className="text-center text-sm text-[#b8c2d6]">Hubungi admin Rumah Binlat lewat WhatsApp kantor.</p>
+          <p className="text-center text-sm text-[#555]">Hubungi admin Rumah Binlat lewat WhatsApp kantor.</p>
         )}
         <Link
           href="/masuk"
-          className="flex h-12 items-center justify-center rounded-xl border border-gold-400 font-bold text-gold-400 hover:bg-navy-800"
+          className="flex h-12 items-center justify-center rounded-xl border-2 border-rb-black font-bold text-rb-black hover:bg-[#f4f4f4]"
         >
           Kembali ke halaman masuk
         </Link>

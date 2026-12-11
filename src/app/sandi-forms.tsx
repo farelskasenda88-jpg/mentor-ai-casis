@@ -78,12 +78,13 @@ export function ResetLinkForm() {
       <form action={action} className="flex flex-col gap-3">
         {state?.message && !state.ok && <Notice tone="danger">{state.message}</Notice>}
         <Field
-          label="Nomor HP akun yang lupa sandi"
+          label="Nomor HP atau email akun yang lupa sandi"
           name="phone"
           id="reset-phone"
-          type="tel"
-          placeholder="0812 3456 7890"
-          hint="Bisa akun siswa, wali, guru, atau admin lain. Pastikan yang meminta memang pemilik nomor ini."
+          type="text"
+          autoComplete="off"
+          placeholder="0812 3456 7890 atau nama@gmail.com"
+          hint="Bisa akun siswa, wali, guru, atau admin lain. Pastikan yang meminta memang pemilik nomor/email ini."
           errors={state?.errors?.phone}
           required
         />
@@ -112,6 +113,14 @@ export function ResetLinkForm() {
             >
               Kirim lewat WhatsApp
             </a>
+            {state.mailUrl && (
+              <a
+                href={state.mailUrl}
+                className="flex h-11 items-center rounded-xl bg-brand-600 px-4 font-bold text-white"
+              >
+                Kirim lewat email
+              </a>
+            )}
             <button
               type="button"
               onClick={() => navigator.clipboard?.writeText(state.url ?? "")}
@@ -120,7 +129,8 @@ export function ResetLinkForm() {
               Salin tautan
             </button>
           </div>
-          <p className="text-xs text-muted">Kirim hanya ke nomor pemilik akun. Tautan lama untuk akun ini otomatis tidak berlaku.</p>
+          <p className="text-xs text-muted">Kirim hanya ke nomor/email pemilik akun yang tercatat.{" "}
+            {!state.mailUrl && "Akun ini tidak mencantumkan email, jadi kirim lewat WhatsApp. "}Tautan lama untuk akun ini otomatis tidak berlaku.</p>
         </div>
       )}
     </div>
