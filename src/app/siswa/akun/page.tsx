@@ -13,6 +13,7 @@ import { Button, Card, Notice } from "@/components/ui";
 import { PageHeader, SiswaShell } from "@/components/siswa-shell";
 import { PriceList } from "@/components/price-list";
 import { InstallApp } from "@/components/pwa";
+import { AdminWaButton } from "@/components/admin-wa";
 
 export const metadata: Metadata = { title: "Akun & paket" };
 
@@ -85,6 +86,9 @@ export default async function AkunSiswa() {
           <Notice tone="info">
             Untuk perpanjang atau pindah paket, hubungi admin Rumah Binlat. Pembayaran online di aplikasi menyusul.
           </Notice>
+          <AdminWaButton
+            text={`Halo admin Mentor AI Rumah Binlat, saya ${user.name} (program ${e.program.name}). Saya ingin bertanya tentang paket belajar.`}
+          />
         </>
       )}
 
