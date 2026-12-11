@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fingerprint, imageKey, parseAnswerLabels, parseQuestionRows, referencedImages } from "./bank-soal";
+import { fingerprint, typeFromCell, imageKey, parseAnswerLabels, parseQuestionRows, referencedImages } from "./bank-soal";
 
 const HEADER = [
   "JenisGuruID",
@@ -137,4 +137,24 @@ test("baris bergeser: pembahasan yang memuat huruf opsi tidak dianggap kunci", (
   const r = parseQuestionRows([HEADER, row]);
   assert.ok(r.ok);
   if (r.ok) assert.equal(r.drafts[0].answer, "E");
+});
+
+test("Tipe boleh angka atau kata", () => {
+  assert.equal(typeFromCell(""), 1);
+  assert.equal(typeFromCell("4"), 4);
+  assert.equal(typeFromCell("Poin tiap pilihan"), 4);
+  assert.equal(typeFromCell("Essay"), 2);
+  assert.equal(typeFromCell("PG Kompleks"), 3);
+});
+
+test("Poin kosong di soal berpoin dianggap 0", () => {
+  const header = ["Tipe", "Pertanyaan", "Opsi A", "Poin A", "Opsi B", "Poin B", "Opsi C", "Poin C", "Jawaban"];
+  const r = parseQuestionRows([
+    header,
+    ["1", "Kepribadian", "Ya", "4", "Tidak", "1", "Ragu", "", ""],
+  ]);
+  assert.ok(r.ok);
+  assert.equal(r.drafts[0].type, "POIN");
+  assert.equal(r.drafts[0].options[2].points, 0);
+  assert.ok(r.warnings.some((w) => w.includes("dianggap 0")));
 });

@@ -1,7 +1,7 @@
 // Membaca template bank soal (Excel/CSV) menjadi daftar soal.
 //
 // Kompatibel dengan template lama Mentor AI di Google Drive (folder "BANK SOAL MENTOR AI"):
-//   JenisGuruID, Tipe (1=PG, 2=Essay, 3=PG Kompleks, 4=Poin Berurutan), Pertanyaan, NamaFileGambar,
+//   JenisGuruID, Tipe (1=PG, 2=Essay, 3=PG Kompleks, 4=Poin tiap pilihan), Pertanyaan, NamaFileGambar,
 //   Opsi A, Gambar A, ... Opsi E, Gambar E, Jawaban, Pembahasan, [LinkVideo], Bobot, [Poin A..E]
 // dan format lama "Soal, Pilihan A..E, Jawaban (A,B,C,D,E), Pembahasan".
 // Urutan kolom bebas; judul kolom dikenali tanpa memedulikan huruf besar/kecil.
@@ -105,6 +105,21 @@ function isPlainKey(raw: string): boolean {
   return /^[A-E]{1,5}$/.test(t) || /^[A-E](\s*(,|&|\/|DAN)\s*[A-E])*\.?$/.test(t);
 }
 
+/**
+ * Isi kolom Tipe: angka (1–4) atau kata, mis. "PG", "Essay", "PG Kompleks", "Poin".
+ * 1 = PG satu jawaban benar, 2 = essay, 3 = PG kompleks, 4 = poin tiap pilihan. Kosong = 1.
+ */
+export function typeFromCell(raw: string): number {
+  const n = num(raw);
+  if (n != null) return n;
+  const t = norm(raw);
+  if (!t) return 1;
+  if (/essay|esai|uraian/.test(t)) return 2;
+  if (/kompleks|centang semua|semua benar/.test(t)) return 3;
+  if (/poin|skor|bobot pilihan/.test(t)) return 4;
+  return 1;
+}
+
 function num(v: string | undefined): number | null {
   if (v === undefined) return null;
   const t = v.trim().replace(",", ".");
@@ -157,7 +172,7 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
       const pts = num(cell(r, map.points[l]));
       if (t || img) options.push({ label: l, text: t, image: img, points: pts });
     }
-    const typeCode = num(cell(r, map.type)) ?? 1;
+    const typeCode = typeFromCell(cell(r, map.type));
     const hasPoints = options.some((o) => o.points != null);
     let type: QuestionType =
       typeCode === 2 ? "ESSAY" : typeCode === 3 ? "PG_KOMPLEKS" : typeCode === 4 || hasPoints ? "POIN" : "PG";
@@ -174,8 +189,13 @@ export function parseQuestionRows(rows: string[][]): ParseResult {
       }
       if (type === "POIN") {
         if (!hasPoints) {
-          errors.push(`Baris ${line}: tipe 4 (poin) butuh kolom "Poin A".."Poin E".`);
+          errors.push(`Baris ${line}: tipe 4 (poin) butuh angka di kolom "Poin A".."Poin E" untuk setiap pilihan yang terisi.`);
           continue;
+        }
+        const blank = options.filter((o) => o.points == null);
+        if (blank.length) {
+          blank.forEach((o) => (o.points = 0));
+          warnings.push(`Baris ${line}: poin pilihan ${blank.map((o) => o.label).join(", ")} kosong, dianggap 0.`);
         }
       } else {
         // Baris bergeser satu kolom (kolom "Gambar E" tidak ada di baris itu): kunci ada di kolom gambar,
