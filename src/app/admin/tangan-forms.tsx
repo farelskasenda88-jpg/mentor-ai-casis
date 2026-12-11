@@ -12,7 +12,7 @@ import {
   updateAssessment,
   updateKecermatan,
 } from "@/app/actions/kuis";
-import { KC_DEFAULT, KC_JENIS, KC_JENIS_LABEL, type KcConfig, kcJenisLabel } from "@/lib/kecermatan";
+import { KC_DEFAULT, KC_JENIS, KC_JENIS_LABEL, type KcConfig, kcJenisLabel, kcTotalItems } from "@/lib/kecermatan";
 import { PSIKO_ASPECTS, PSIKO_LEVELS, PSIKO_LEVEL_LABEL, PSIKO_WEIGHTS } from "@/lib/psikogram";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
@@ -673,29 +673,76 @@ export function AssessmentForm({
 
 /** Isian pengaturan tes kecermatan (jenis karakter, jumlah kolom, detik, soal per kolom). */
 function KecermatanFields({ value = KC_DEFAULT, errors }: { value?: KcConfig; errors?: Record<string, string[] | undefined> }) {
-  const [kolom, setKolom] = useState(String(value.kolom));
+  const [sumber, setSumber] = useState(value.paket ? "UNGGAH" : "OTOMATIS");
+  const [kolom, setKolom] = useState(String(value.paket ? KC_DEFAULT.kolom : value.kolom));
   const [detik, setDetik] = useState(String(value.detik));
   const minutes = (Number(kolom) * Number(detik)) / 60;
+  const unggah = sumber === "UNGGAH";
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
-      <Select label="Jenis karakter" name="kcJenis" defaultValue={value.jenis} errors={errors?.jenis}>
-        {KC_JENIS.map((j) => (
-          <option key={j} value={j}>
-            {KC_JENIS_LABEL[j]}
-          </option>
-        ))}
-      </Select>
-      <div className="grid grid-cols-3 gap-2">
-        <Field label="Kolom" name="kcKolom" inputMode="numeric" value={kolom} onChange={(e) => setKolom(e.target.value)} errors={errors?.kolom} />
-        <Field label="Detik/kolom" name="kcDetik" inputMode="numeric" value={detik} onChange={(e) => setDetik(e.target.value)} errors={errors?.detik} />
-        <Field label="Soal/kolom" name="kcButir" inputMode="numeric" defaultValue={String(value.butir)} errors={errors?.butir} />
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="kcSumber" className="text-sm font-semibold">
+          Sumber soal
+        </label>
+        <select
+          id="kcSumber"
+          name="kcSumber"
+          value={sumber}
+          onChange={(e) => setSumber(e.target.value)}
+          className="min-h-11 rounded-xl border border-[#c9d2e3] bg-white px-3 text-sm"
+        >
+          <option value="OTOMATIS">Dibuat otomatis (acak, beda tiap siswa)</option>
+          <option value="UNGGAH">Soal sendiri dari file Excel</option>
+        </select>
       </div>
-      <p className="text-xs text-muted">
-        Standar latihan Polri: 10 kolom, 60 detik, 50 soal per kolom.
-        {Number.isFinite(minutes) && minutes > 0 && ` Lama tes ± ${Math.round(minutes * 10) / 10} menit.`} Soal dibuat acak
-        dan berbeda untuk tiap siswa dan tiap pengerjaan; hasil masuk ke psikogram (kecepatan, ketelitian, ketahanan
-        kerja).
-      </p>
+      {unggah ? (
+        <>
+          {value.paket && (
+            <p className="text-sm">
+              Soal sekarang: <strong>{value.sumber ?? "soal tetap"}</strong>, {value.kolom} kolom, {kcTotalItems(value)} soal.
+              Kosongkan pilihan file bila soalnya tidak diganti.
+            </p>
+          )}
+          <FileField label="File soal kecermatan (.xlsx)" name="kcFile" accept=".xlsx,.txt" />
+          {errors?.kcFile && (
+            <ul className="flex flex-col gap-0.5 text-sm font-medium text-danger-600" role="alert">
+              {errors.kcFile.map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-muted">
+            Belum punya file?{" "}
+            <a href="/admin/template-kecermatan.xlsx" className="font-semibold text-brand-600 underline">
+              Unduh template soal kecermatan
+            </a>{" "}
+            (berisi contoh angka, kelompok huruf, simbol, dan petunjuk). Satu baris = satu soal; kunci A–E diisi di baris pertama
+            tiap kolom; jawaban dihitung otomatis.
+          </p>
+          <Field label="Detik per kolom" name="kcDetik" inputMode="numeric" value={detik} onChange={(e) => setDetik(e.target.value)} errors={errors?.detik} />
+        </>
+      ) : (
+        <>
+          <Select label="Jenis karakter" name="kcJenis" defaultValue={value.paket ? KC_DEFAULT.jenis : value.jenis} errors={errors?.jenis}>
+            {KC_JENIS.map((j) => (
+              <option key={j} value={j}>
+                {KC_JENIS_LABEL[j]}
+              </option>
+            ))}
+          </Select>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Kolom" name="kcKolom" inputMode="numeric" value={kolom} onChange={(e) => setKolom(e.target.value)} errors={errors?.kolom} />
+            <Field label="Detik/kolom" name="kcDetik" inputMode="numeric" value={detik} onChange={(e) => setDetik(e.target.value)} errors={errors?.detik} />
+            <Field label="Soal/kolom" name="kcButir" inputMode="numeric" defaultValue={String(value.paket ? KC_DEFAULT.butir : value.butir)} errors={errors?.butir} />
+          </div>
+          <p className="text-xs text-muted">
+            Standar latihan Polri: 10 kolom, 60 detik, 50 soal per kolom.
+            {Number.isFinite(minutes) && minutes > 0 && ` Lama tes ± ${Math.round(minutes * 10) / 10} menit.`} Soal dibuat acak
+            dan berbeda untuk tiap siswa dan tiap pengerjaan; hasil masuk ke psikogram (kecepatan, ketelitian, ketahanan
+            kerja).
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -708,18 +755,16 @@ export function KecermatanSettingsForm({ assessmentId, value, locked }: { assess
       <FormStatus state={state} />
       {locked ? (
         <p className="text-sm">
-          {kcJenisLabel(value)} · {value.kolom} kolom × {value.butir} soal · {value.detik} detik per kolom.
+          {kcJenisLabel(value)} · {value.kolom} kolom · {kcTotalItems(value)} soal · {value.detik} detik per kolom.
           <span className="block text-xs text-muted">
-            {value.paket
-              ? "Soal tetap dari lembar latihan, tidak bisa diubah di sini."
-              : "Dikunci karena sudah ada siswa yang mengerjakan. Buat tes kecermatan baru untuk pengaturan lain."}
+            Dikunci karena sudah ada siswa yang mengerjakan. Buat tes kecermatan baru untuk soal atau pengaturan lain.
           </span>
         </p>
       ) : (
         <>
-          <KecermatanFields value={value} errors={state?.errors} />
+          <KecermatanFields key={JSON.stringify([value.jenis, value.kolom, value.detik, value.sumber])} value={value} errors={state?.errors} />
           <Button variant="outline" disabled={pending}>
-            Simpan pengaturan kecermatan
+            {pending ? "Menyimpan…" : "Simpan pengaturan kecermatan"}
           </Button>
         </>
       )}

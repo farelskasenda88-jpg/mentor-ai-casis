@@ -15,7 +15,10 @@ import { canManageProgram } from "@/lib/akses";
 import { SUBJECTS } from "@/lib/jadwal";
 import { GRACE_MS, answersOf, finalizeAttempt, idsOf, startAttempt } from "@/lib/kuis-db";
 import { normalizeChoice, shuffled } from "@/lib/penilaian";
-import { KC_JENIS, KC_LIMITS, asKcConfig, cleanColumn, colKey, currentColumn, kcDurationMs, type KcConfig } from "@/lib/kecermatan";
+import { KC_JENIS, KC_LIMITS, asKcConfig, cleanColumn, colKey, currentColumn, kcDurationMs, kcTotalItems, type KcConfig } from "@/lib/kecermatan";
+import { parseKcRows } from "@/lib/kecermatan-excel";
+import { parseKecermatanSheet } from "@/lib/kecermatan-impor";
+import { readXlsx } from "@/lib/xlsx";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const intField = (min: number, max: number, msg: string) =>
@@ -82,6 +85,59 @@ function parseKc(formData: FormData) {
   });
 }
 
+const DetikSchema = z.object({
+  detik: intField(KC_LIMITS.detik[0], KC_LIMITS.detik[1], `Detik per kolom ${KC_LIMITS.detik.join("–")}.`),
+});
+
+type KcRead = { config: KcConfig } | { errors: Record<string, string[] | undefined> };
+
+/**
+ * Baca pengaturan kecermatan dari formulir. Sumber "UNGGAH" = soal tetap dari file Excel guru
+ * (template soal kecermatan) atau teks lembar latihan (.txt). `current` = soal tetap yang sudah ada,
+ * dipakai bila file tidak dipilih saat mengubah pengaturan.
+ */
+async function readKcForm(formData: FormData, current?: KcConfig | null): Promise<KcRead> {
+  if (formData.get("kcSumber") !== "UNGGAH") {
+    const kc = parseKc(formData);
+    return kc.success ? { config: kc.data } : { errors: fieldErrors(kc.error) };
+  }
+  const d = DetikSchema.safeParse({ detik: formData.get("kcDetik") });
+  if (!d.success) return { errors: fieldErrors(d.error) };
+  const file = formData.get("kcFile");
+  if (!(file instanceof File) || file.size === 0) {
+    if (current?.paket) return { config: { ...current, detik: d.data.detik } };
+    return { errors: { kcFile: ["Pilih file Excel soal kecermatan (unduh templatenya dulu)."] } };
+  }
+  if (file.size > 3 * 1024 * 1024) return { errors: { kcFile: ["File maks. 3 MB."] } };
+  const buf = Buffer.from(await file.arrayBuffer());
+  let columns, errors: string[], skipped: string[];
+  if (/\.txt$/i.test(file.name)) {
+    ({ columns, skipped } = parseKecermatanSheet(buf.toString("utf8")));
+    errors = columns.length ? [] : ["Tidak ada soal yang terbaca dari file teks."];
+  } else {
+    try {
+      ({ columns, errors, skipped } = parseKcRows(readXlsx(buf)));
+    } catch {
+      return { errors: { kcFile: ["File tidak bisa dibaca. Simpan sebagai Excel (.xlsx) dari template soal kecermatan."] } };
+    }
+  }
+  const problems = [...errors, ...skipped];
+  if (problems.length) {
+    const more = problems.length > 8 ? [`…dan ${problems.length - 8} masalah lain.`] : [];
+    return { errors: { kcFile: [`Perbaiki dulu file-nya (${problems.length} masalah):`, ...problems.slice(0, 8), ...more] } };
+  }
+  return {
+    config: {
+      jenis: "TETAP",
+      kolom: columns.length,
+      detik: d.data.detik,
+      butir: Math.max(...columns.map((c) => c.items.length)),
+      paket: columns,
+      sumber: file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Unggahan guru",
+    },
+  };
+}
+
 export async function createAssessment(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireRole("ADMIN", "PELATIH");
   if (formData.get("format") === "KECERMATAN") return createKecermatan(user, formData);
@@ -130,9 +186,9 @@ async function createKecermatan(user: Awaited<ReturnType<typeof requireRole>>, f
     syllabusItemId: formData.get("syllabusItemId") ?? "",
     maxAttempts: formData.get("maxAttempts"),
   });
-  const kc = parseKc(formData);
-  if (!base.success || !kc.success)
-    return { errors: { ...(base.success ? {} : fieldErrors(base.error)), ...(kc.success ? {} : fieldErrors(kc.error)) } };
+  const kc = await readKcForm(formData);
+  if (!base.success || "errors" in kc)
+    return { errors: { ...(base.success ? {} : fieldErrors(base.error)), ...("errors" in kc ? kc.errors : {}) } };
   const { programId, ...data } = base.data;
   const program = await db.program.findUnique({ where: { id: programId } });
   if (!program || !(await canManageProgram(user, programId))) return { message: "Program tidak ditemukan." };
@@ -140,7 +196,7 @@ async function createKecermatan(user: Awaited<ReturnType<typeof requireRole>>, f
     const item = await db.syllabusItem.findFirst({ where: { id: data.syllabusItemId, programId } });
     if (!item) return { errors: { syllabusItemId: ["Materi tidak ditemukan di program ini."] } };
   }
-  const config: KcConfig = kc.data;
+  const config: KcConfig = kc.config;
   const a = await db.assessment.create({
     data: {
       ...data,
@@ -156,7 +212,7 @@ async function createKecermatan(user: Awaited<ReturnType<typeof requireRole>>, f
   await logActivity(
     user,
     "kuis.buat",
-    `Membuat tes kecermatan "${data.title}" (${config.kolom} kolom x ${config.butir} soal, ${config.detik} detik/kolom)`,
+    `Membuat tes kecermatan "${data.title}" (${config.paket ? "soal unggahan, " : ""}${config.kolom} kolom, ${kcTotalItems(config)} soal, ${config.detik} detik/kolom)`,
   );
   refreshProgram(program.slug);
   redirect(`/admin/kuis/${a.id}`);
@@ -169,18 +225,24 @@ export async function updateKecermatan(_prev: FormState, formData: FormData): Pr
     where: { id: String(formData.get("assessmentId") ?? "") },
     include: { program: true, _count: { select: { attempts: true } } },
   });
-  if (!a || !asKcConfig(a.kecermatan) || !(await canManageProgram(user, a.programId))) return { message: "Tes tidak ditemukan." };
+  const current = asKcConfig(a?.kecermatan);
+  if (!a || !current || !(await canManageProgram(user, a.programId))) return { message: "Tes tidak ditemukan." };
   if (a._count.attempts > 0)
     return { message: "Sudah ada siswa yang mengerjakan, jadi pengaturan soal dikunci. Buat tes kecermatan baru bila perlu." };
-  const kc = parseKc(formData);
-  if (!kc.success) return { errors: fieldErrors(kc.error) };
+  const kc = await readKcForm(formData, current);
+  if ("errors" in kc) return { errors: kc.errors };
   await db.assessment.update({
     where: { id: a.id },
-    data: { kecermatan: kc.data, durationMinutes: Math.ceil(kcDurationMs(kc.data) / 60_000) },
+    data: { kecermatan: kc.config, durationMinutes: Math.ceil(kcDurationMs(kc.config) / 60_000) },
   });
   await logActivity(user, "kuis.ubah", `Mengubah pengaturan kecermatan "${a.title}"`);
   refreshProgram(a.program.slug, a.id);
-  return { ok: true, message: "Pengaturan kecermatan disimpan." };
+  return {
+    ok: true,
+    message: kc.config.paket
+      ? `Disimpan: ${kc.config.kolom} kolom, ${kcTotalItems(kc.config)} soal tetap.`
+      : "Pengaturan kecermatan disimpan.",
+  };
 }
 
 const AddSchema = z.object({
