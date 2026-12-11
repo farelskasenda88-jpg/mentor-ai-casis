@@ -27,7 +27,7 @@ services:
 
   # Sekali pakai: salin database lama dari Neon bila NEON_DATABASE_URL diisi DAN database VPS masih kosong.
   import-neon:
-    image: postgres:17-alpine
+    image: postgres:18-alpine # pg_dump harus >= versi server Neon (18)
     depends_on:
       db:
         condition: service_healthy
