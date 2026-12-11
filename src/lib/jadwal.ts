@@ -6,6 +6,14 @@
 // 3. Pertemuan silabus diisikan berurutan ke slot-slot itu, mulai dari tanggal mulai siswa.
 // 4. Materi, kuis, dan try out sebuah pertemuan TERBUKA mulai tanggal pertemuan itu (WITA) sampai akses paket berakhir.
 //
+// Aturan SEMENTARA (keputusan pemilik 11 Des 2026, akan disempurnakan bersama silabus sebenarnya):
+// - Paket lebih panjang dari silabus (mis. 12 bulan, silabus 6 bulan): bulan sesudah silabus habis
+//   MENGULANG Modul 1–5 sebagai "pendalaman" (lebih banyak latihan soal), dan bulan terakhir = "simulasi seleksi"
+//   (semua try out diulang). Begitu silabus bulan 7–12 diimpor, isi asli itu yang dipakai.
+// - Paket padat (pace 2): materi 2x lipat bulan paket; 1 bulan belajar = 2 minggu, tiap slot berisi 2 pertemuan.
+// - Matrikulasi: siswa yang masuk kelas angkatan setelah kelas berjalan (joinedAt). Pertemuan yang terlewat
+//   dibuka bertahap dalam 2 minggu per bulan yang tertinggal (maks. 3 bulan), tanpa jam tetap.
+//
 // Semua tanggal di sini adalah tanggal kalender (Date UTC tengah malam, sama seperti kolom @db.Date).
 // File ini sengaja tanpa akses database supaya mudah diuji.
 
@@ -48,8 +56,11 @@ export type SlotInput = {
   room?: string | null;
 };
 
+/** Jenis pertemuan tambahan dari aturan sementara (null = pertemuan biasa sesuai silabus). */
+export type SessionPhase = "PENDALAMAN" | "SIMULASI" | "MATRIKULASI";
+
 export type ScheduledSession = {
-  key: string; // `${itemId}:${part}` — stabil, dipakai nanti untuk menautkan materi/kuis
+  key: string; // `${itemId}:${part}` (+ `:u${bulan}` untuk pertemuan ulangan) — stabil, dipakai untuk menautkan materi/kuis
   itemId: string;
   part: number; // pertemuan ke- untuk materi ini
   parts: number; // jumlah pertemuan materi ini
@@ -64,6 +75,7 @@ export type ScheduledSession = {
   startTime: string | null;
   endTime: string | null;
   room: string | null;
+  phase: SessionPhase | null;
 };
 
 // ---------- tanggal kalender ----------
@@ -119,10 +131,28 @@ function emphasisFor(item: SyllabusItemInput, level: Level): string | null {
 }
 
 /**
+ * Isi sebuah bulan belajar: bulan silabus aslinya, atau ulangan (pendalaman/simulasi) bila silabus sudah habis.
+ * Contoh silabus 6 bulan, paket 12 bulan: bulan 7–11 = ulang bulan 2–6, bulan 12 = simulasi (semua try out).
+ */
+export function monthSource(
+  month: number,
+  syllabusMonths: number,
+  totalMonths: number,
+): { month: number; phase: null } | { month: number; phase: "PENDALAMAN" } | { month: null; phase: "SIMULASI" } {
+  if (month <= syllabusMonths) return { month, phase: null };
+  if (month === totalMonths) return { month: null, phase: "SIMULASI" };
+  const cycle = Math.max(1, syllabusMonths - 1); // bulan 1 (Kelas C) tidak diulang
+  const src = syllabusMonths <= 1 ? 1 : 2 + ((month - syllabusMonths - 1) % cycle);
+  return { month: src, phase: "PENDALAMAN" };
+}
+
+/**
  * Menyusun jadwal pertemuan seorang siswa.
  * - startDate: tanggal mulai siswa (angkatan = tanggal mulai kelas).
  * - durationMonths: lama paket. Paket N bulan berisi bulan belajar 1..N (paket 1 bulan = Kelas C saja).
  * - level: tingkat siswa sekarang. Bulan 1 selalu Kelas C.
+ * - pace: 2 = paket padat (bulan belajar 2 minggu, 2 pertemuan per slot, isi = 2x bulan paket).
+ * - joinedAt: tanggal siswa masuk kelas angkatan yang sudah berjalan (matrikulasi).
  */
 export function buildSchedule(input: {
   startDate: Date;
@@ -130,31 +160,38 @@ export function buildSchedule(input: {
   level: Level;
   items: SyllabusItemInput[];
   slots: SlotInput[];
+  pace?: 1 | 2;
+  joinedAt?: Date | null;
 }): ScheduledSession[] {
   const { startDate, durationMonths, level, items, slots } = input;
+  const pace = input.pace ?? 1;
+  const daysPerMonth = DAYS_PER_STUDY_MONTH / pace;
   const lastDay = accessUntil(startDate, durationMonths);
-  const months = [...new Set(items.map((i) => i.month))].sort((a, b) => a - b);
+  const syllabusMonths = items.reduce((n, i) => Math.max(n, i.month), 0);
+  const totalMonths = durationMonths * pace;
   const out: ScheduledSession[] = [];
 
-  for (const month of months) {
-    if (month > durationMonths) break;
-    const from = addDays(startDate, (month - 1) * DAYS_PER_STUDY_MONTH);
+  for (let month = 1; month <= totalMonths && syllabusMonths > 0; month++) {
+    const from = addDays(startDate, (month - 1) * daysPerMonth);
     if (from > lastDay) break;
     const lvl = levelForMonth(month, level);
     const usable = slots.filter((s) => !s.level || s.level === lvl);
+    const src = monthSource(month, syllabusMonths, totalMonths);
 
     for (const subject of SUBJECTS) {
       const monthItems = items
-        .filter((i) => i.month === month && i.subject === subject)
-        .sort((a, b) => a.position - b.position);
+        .filter((i) =>
+          i.subject === subject && (src.month === null ? i.kind !== "MATERI" : i.month === src.month),
+        )
+        .sort((a, b) => a.month - b.month || a.position - b.position);
       if (monthItems.length === 0) continue;
 
-      // Semua kesempatan slot bidang ini dalam 4 minggu bulan belajar, urut tanggal lalu jam.
+      // Semua kesempatan slot bidang ini dalam bulan belajar, urut tanggal lalu jam.
       const subjectSlots = usable
         .filter((s) => s.subject === subject)
         .sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
       const occurrences: { date: Date; slot: SlotInput }[] = [];
-      for (let day = 0; day < DAYS_PER_STUDY_MONTH; day++) {
+      for (let day = 0; day < daysPerMonth; day++) {
         const date = addDays(from, day);
         if (date > lastDay) break;
         for (const slot of subjectSlots) if (slot.weekday === weekdayOf(date)) occurrences.push({ date, slot });
@@ -163,9 +200,9 @@ export function buildSchedule(input: {
       let next = 0;
       for (const item of monthItems) {
         for (let part = 1; part <= item.sessions; part++) {
-          const occ = occurrences[next++];
+          const occ = occurrences[Math.floor(next++ / pace)];
           out.push({
-            key: `${item.id}:${part}`,
+            key: src.phase ? `${item.id}:${part}:u${month}` : `${item.id}:${part}`,
             itemId: item.id,
             part,
             parts: item.sessions,
@@ -180,15 +217,49 @@ export function buildSchedule(input: {
             startTime: occ?.slot.startTime ?? null,
             endTime: occ?.slot.endTime ?? null,
             room: occ?.slot.room ?? null,
+            phase: src.phase,
           });
         }
       }
     }
   }
 
+  if (input.joinedAt) applyMatriculation(out, startDate, input.joinedAt);
+
   return out.sort((a, b) => {
     if (!a.date || !b.date) return a.date ? -1 : b.date ? 1 : 0;
     return a.date.getTime() - b.date.getTime() || (a.startTime ?? "").localeCompare(b.startTime ?? "");
+  });
+}
+
+/** Batas keterlambatan masuk kelas angkatan (3 bulan belajar). */
+export const MAX_LATE_DAYS = 3 * DAYS_PER_STUDY_MONTH;
+/** Waktu kejar matrikulasi per bulan belajar yang tertinggal. */
+export const MATRICULATION_DAYS_PER_MONTH = 14;
+
+/** Jumlah bulan belajar yang tertinggal (dibulatkan ke atas, minimal 1) bila masuk setelah kelas mulai. */
+export function lateMonths(startDate: Date, joinedAt: Date): number {
+  const days = Math.round((joinedAt.getTime() - startDate.getTime()) / 86_400_000);
+  return days <= 0 ? 0 : Math.ceil(days / DAYS_PER_STUDY_MONTH);
+}
+
+/**
+ * Matrikulasi: pertemuan yang tanggalnya sebelum siswa bergabung dipindah ke masa kejar
+ * (2 minggu per bulan tertinggal, dimulai hari bergabung), dibuka bertahap secara merata, tanpa jam tetap.
+ */
+function applyMatriculation(sessions: ScheduledSession[], startDate: Date, joinedAt: Date) {
+  const months = lateMonths(startDate, joinedAt);
+  if (!months) return;
+  const missed = sessions
+    .filter((s) => s.date && s.date < joinedAt)
+    .sort((a, b) => a.date!.getTime() - b.date!.getTime() || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
+  const window = months * MATRICULATION_DAYS_PER_MONTH;
+  missed.forEach((s, i) => {
+    s.date = addDays(joinedAt, Math.floor((i * window) / missed.length));
+    s.startTime = null;
+    s.endTime = null;
+    s.room = null;
+    s.phase = "MATRIKULASI";
   });
 }
 
@@ -223,9 +294,17 @@ export function summarize(sessions: ScheduledSession[]) {
   return [...rows.entries()].sort((a, b) => a[0] - b[0]);
 }
 
-export function monthLabel(month: number): string {
+export function monthLabel(month: number, phase?: SessionPhase | null): string {
+  if (phase === "SIMULASI") return `Bulan ${month} · Simulasi seleksi`;
+  if (phase === "PENDALAMAN") return `Bulan ${month} · Pendalaman`;
   return month === 1 ? "Bulan 1 · Kelas C" : `Bulan ${month} · Modul ${month - 1}`;
 }
+
+export const PHASE_LABEL: Record<SessionPhase, string> = {
+  PENDALAMAN: "Pendalaman",
+  SIMULASI: "Simulasi seleksi",
+  MATRIKULASI: "Matrikulasi",
+};
 
 export function parseTime(v: string): string | null {
   const m = /^(\d{1,2})[.:](\d{2})$/.exec(v.trim());

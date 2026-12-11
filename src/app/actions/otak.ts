@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { logActivity } from "@/lib/aktivitas";
 import { parseDateOnly } from "@/lib/date";
-import { DEFAULT_WEEKLY_SLOTS, SUBJECTS, parseTime } from "@/lib/jadwal";
+import { DEFAULT_WEEKLY_SLOTS, MAX_LATE_DAYS, SUBJECTS, parseTime, todayDate } from "@/lib/jadwal";
 import { computeAccessUntil, effectiveStart } from "@/lib/jadwal-db";
 import { parseSyllabusCsv } from "@/lib/silabus";
 import { fieldErrors, type FormState } from "@/lib/validation";
@@ -111,6 +111,7 @@ export async function createPackage(_prev: FormState, formData: FormData): Promi
     promoUntil: formData.get("promoUntil") || undefined,
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const intensive = formData.get("intensive") === "on";
   const program = await db.program.findUnique({ where: { id: parsed.data.programId } });
   if (!program) return { message: "Program tidak ditemukan." };
   const dup = await db.package.findFirst({ where: { programId: program.id, name: parsed.data.name } });
@@ -119,6 +120,7 @@ export async function createPackage(_prev: FormState, formData: FormData): Promi
   await db.package.create({
     data: {
       ...pkgData,
+      intensive,
       promoPriceRupiah,
       promoUntil: promoPriceRupiah != null ? promoUntil : null,
       promoLabel: promoPriceRupiah != null ? "Harga promo" : null,
@@ -322,6 +324,26 @@ export async function updateEnrollment(_prev: FormState, formData: FormData): Pr
   if (cls?.mode === "MANDIRI" && !startDate)
     return { errors: { startDate: ["Kelas mandiri: isi tanggal mulai siswa."] } };
 
+  // Matrikulasi (sementara): masuk kelas angkatan yang sudah berjalan = kejar materi yang terlewat.
+  let joinedAt: Date | null = null;
+  if (cls?.mode === "ANGKATAN" && cls.startDate) {
+    if (e.classGroupId === cls.id) joinedAt = e.joinedAt;
+    else {
+      const today = todayDate();
+      if (today > cls.startDate) {
+        if (today.getTime() - cls.startDate.getTime() > MAX_LATE_DAYS * 86_400_000)
+          return {
+            errors: {
+              classGroupId: [
+                "Kelas ini sudah berjalan lebih dari 3 bulan belajar. Pilih angkatan berikutnya atau kelas mandiri.",
+              ],
+            },
+          };
+        joinedAt = today;
+      }
+    }
+  }
+
   const start = effectiveStart({ startDate, classGroup: cls });
   await db.enrollment.update({
     where: { id: e.id },
@@ -333,13 +355,19 @@ export async function updateEnrollment(_prev: FormState, formData: FormData): Pr
       placedAt: level === "C" ? null : level === e.level ? e.placedAt ?? new Date() : new Date(),
       startDate: start,
       accessUntil: computeAccessUntil(start, pkg?.durationMonths),
+      joinedAt,
     },
   });
   await logActivity(
     actor,
     "siswa.penempatan",
-    `Mengatur paket/kelas ${e.student.name}: ${pkg?.name ?? "tanpa paket"}, ${cls?.name ?? "tanpa kelas"}, tingkat ${level}`,
+    `Mengatur paket/kelas ${e.student.name}: ${pkg?.name ?? "tanpa paket"}, ${cls?.name ?? "tanpa kelas"}, tingkat ${level}${joinedAt ? " (matrikulasi)" : ""}`,
   );
   refresh(e.program.slug);
-  return { ok: true, message: "Tersimpan. Jadwal siswa dihitung otomatis." };
+  return {
+    ok: true,
+    message: joinedAt
+      ? "Tersimpan. Kelas sudah berjalan: siswa ikut matrikulasi (materi yang terlewat dibuka bertahap, 2 minggu per bulan tertinggal)."
+      : "Tersimpan. Jadwal siswa dihitung otomatis.",
+  };
 }

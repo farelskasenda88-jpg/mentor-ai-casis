@@ -24,7 +24,7 @@ export default async function AkunSiswa() {
     orderBy: { createdAt: "desc" },
     include: {
       program: { select: { id: true, name: true } },
-      package: { select: { id: true, name: true, durationMonths: true, deliveryMode: true } },
+      package: { select: { id: true, name: true, durationMonths: true, deliveryMode: true, intensive: true } },
       classGroup: { select: { name: true, mode: true, startDate: true } },
     },
   });
@@ -49,7 +49,7 @@ export default async function AkunSiswa() {
               <dd className="font-semibold">{e.program.name}</dd>
               <dt className="text-muted">Paket</dt>
               <dd className="font-semibold">
-                {e.package.durationMonths} bulan · {DELIVERY_LABEL[e.package.deliveryMode]}
+                {e.package.durationMonths} bulan{e.package.intensive ? " (padat)" : ""} · {DELIVERY_LABEL[e.package.deliveryMode]}
               </dd>
               <dt className="text-muted">Kelas</dt>
               <dd className="font-semibold">

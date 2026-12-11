@@ -11,7 +11,7 @@ import { normalizePhone } from "../src/lib/phone";
 import { DEFAULT_WEEKLY_SLOTS, accessUntil, todayDate } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
 import { seedSimulasiGuru } from "./seed-simulasi-guru";
-import { DELIVERY_LABEL, PERINTIS, POLRI_PRICES } from "../src/lib/paket";
+import { DELIVERY_LABEL, PERINTIS, POLRI_PADAT, POLRI_PRICES } from "../src/lib/paket";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -271,8 +271,25 @@ async function seedPolriTrial() {
     console.log(`Silabus Polri: ${parsed.rows.length} materi diimpor.`);
   }
 
+  // Paket padat (sementara): dibuat sekali bila belum ada; sesudahnya harga diatur dari Panel Admin.
+  const padatName = `Polri Padat ${DELIVERY_LABEL[POLRI_PADAT.mode]} ${POLRI_PADAT.months} bulan`;
+  if (!(await db.package.findFirst({ where: { programId: polri.id, name: padatName } }))) {
+    await db.package.create({
+      data: {
+        programId: polri.id,
+        name: padatName,
+        durationMonths: POLRI_PADAT.months,
+        deliveryMode: POLRI_PADAT.mode,
+        priceRupiah: POLRI_PADAT.price,
+        intensive: true,
+        description: "Materi 6 bulan dipadatkan dalam 3 bulan (pertemuan lebih rapat).",
+      },
+    });
+    console.log(`${padatName} dibuat.`);
+  }
+
   // 12 paket Polri dengan harga yang dikunci 6 Des 2026 (online / hybrid / tatap muka × 1, 3, 6, 12 bulan).
-  const pkgCount = await db.package.count({ where: { programId: polri.id } });
+  const pkgCount = await db.package.count({ where: { programId: polri.id, intensive: false } });
   if (pkgCount === 0) {
     await db.package.createMany({
       data: POLRI_PRICES.map((p) => ({

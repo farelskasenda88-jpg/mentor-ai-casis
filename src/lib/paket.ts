@@ -45,5 +45,11 @@ export const POLRI_PRICES: { mode: DeliveryMode; months: 1 | 3 | 6 | 12; price: 
   { mode: "TATAP_MUKA", months: 12, price: 27_000_000 },
 ];
 
+/**
+ * Paket padat Polri (SEMENTARA, keputusan pemilik 11 Des 2026): materi 6 bulan dalam 3 bulan.
+ * Baru versi tatap muka; harga online/hybrid belum ditentukan.
+ */
+export const POLRI_PADAT = { mode: "TATAP_MUKA" as DeliveryMode, months: 3, price: 3_000_000 };
+
 /** Harga perintis: 100 pendaftar pertama atau sampai 31 Jan 2027. Batas 100 orang dicek saat pembayaran (Versi 2). */
 export const PERINTIS = { label: "Harga perintis (100 pendaftar pertama)", until: new Date(Date.UTC(2027, 0, 31)) };

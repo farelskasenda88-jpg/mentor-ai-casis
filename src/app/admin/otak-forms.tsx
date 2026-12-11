@@ -85,6 +85,13 @@ export function PackageForm({ programId }: { programId: string }) {
         errors={state?.errors?.promoPriceRupiah}
       />
       <Field label="Promo berlaku sampai" name="promoUntil" type="date" errors={state?.errors?.promoUntil} />
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="intensive" className="mt-0.5 size-5 accent-brand-600" />
+        <span>
+          <strong>Paket padat</strong>: materi 2x lipat durasi paket (mis. 3 bulan berisi materi 6 bulan, 1 bulan
+          belajar = 2 minggu, 2 pertemuan per jadwal).
+        </span>
+      </label>
       <Button disabled={pending}>Tambah paket</Button>
     </form>
   );

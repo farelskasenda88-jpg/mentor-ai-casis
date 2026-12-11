@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { formatDateId } from "@/lib/date";
 import { DAYS_PER_STUDY_MONTH, addDays, monthLabel, todayDate, type ScheduledSession } from "@/lib/jadwal";
-import { currentStudyMonth, formatDayLong, formatRange, formatShort, formatTime, sessionStatus, weeksOfMonth } from "@/lib/siswa";
+import {
+  currentStudyMonth,
+  formatDayLong,
+  formatRange,
+  formatShort,
+  matriculationProgress,
+  sessionStatus,
+  weeksOfMonth,
+  whenLabel,
+} from "@/lib/siswa";
 import { isReady, loadPrimarySchedule } from "@/lib/siswa-db";
 import { Notice } from "@/components/ui";
 import { CheckIcon, LockIcon, PageHeader, SessionRow, SiswaShell } from "@/components/siswa-shell";
@@ -26,11 +36,15 @@ export default async function JadwalSiswa({ searchParams }: { searchParams: Prom
     );
   }
 
+  const perMonth = s.intensive ? DAYS_PER_STUDY_MONTH / 2 : DAYS_PER_STUDY_MONTH;
   const months = [...new Set(s.sessions.map((x) => x.month))].sort((a, b) => a - b);
-  const current = currentStudyMonth(s.start, today, months.at(-1) ?? 1);
+  const current = currentStudyMonth(s.start, today, months.at(-1) ?? 1, perMonth);
   const asked = Number((await searchParams).bulan);
   const month = months.includes(asked) ? asked : months.includes(current) ? current : (months[0] ?? 1);
-  const weeks = weeksOfMonth(s.sessions, s.start, s.lastDay, month, today);
+  const weeks = weeksOfMonth(s.sessions, s.start, s.lastDay, month, today, perMonth);
+  const matr = matriculationProgress(s.sessions, today);
+  const matrOpen = s.sessions.filter((x) => x.phase === "MATRIKULASI" && x.date && x.date <= today);
+  const phase = s.sessions.find((x) => x.month === month && x.phase !== "MATRIKULASI")?.phase ?? null;
   const unscheduled = s.sessions.filter((x) => x.month === month && !x.date);
 
   return (
@@ -40,7 +54,7 @@ export default async function JadwalSiswa({ searchParams }: { searchParams: Prom
         <PageHeader title="Jadwal & modul">
           <nav aria-label="Pilih bulan belajar" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
             {months.map((m) => {
-              const locked = addDays(s.start, (m - 1) * DAYS_PER_STUDY_MONTH) > today;
+              const locked = addDays(s.start, (m - 1) * perMonth) > today;
               const on = m === month;
               return (
                 <Link
@@ -60,7 +74,29 @@ export default async function JadwalSiswa({ searchParams }: { searchParams: Prom
         </PageHeader>
       }
     >
-      <h2 className="text-sm font-bold text-muted">{monthLabel(month)}</h2>
+      {matr && (
+        <details className="rounded-2xl border-2 border-gold-400 bg-white px-3.5 py-3" open={!matr.done}>
+          <summary className="flex cursor-pointer list-none flex-col gap-0.5 [&::-webkit-details-marker]:hidden">
+            <strong className="text-sm">Matrikulasi · kejar materi yang terlewat</strong>
+            <span className="text-xs text-muted">
+              {matr.opened} dari {matr.total} pertemuan sudah terbuka · selesai {formatDateId(matr.until)}
+            </span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-2">
+            {matrOpen.length === 0 && <p className="text-sm text-muted">Pertemuan matrikulasi pertama terbuka hari ini.</p>}
+            {byDate(matrOpen.toReversed()).map(([day, list]) => (
+              <div key={day.getTime()} className="flex flex-col gap-2">
+                <h3 className="pt-1 text-xs font-bold text-muted">{formatDayLong(day)}</h3>
+                {list.map((x) => (
+                  <SessionRow key={x.key} session={x} status={sessionStatus(x, today, s.lastDay)} when={whenLabel(x)} />
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+
+      <h2 className="text-sm font-bold text-muted">{monthLabel(month, phase)}</h2>
 
       {weeks.map((w) => {
         const opened = w.sessions.filter((x) => x.date! <= today).length;
@@ -126,7 +162,7 @@ export default async function JadwalSiswa({ searchParams }: { searchParams: Prom
                       key={x.key}
                       session={x}
                       status={sessionStatus(x, today, s.lastDay)}
-                      when={formatTime(x.startTime)}
+                      when={whenLabel(x)}
                     />
                   ))}
                 </div>

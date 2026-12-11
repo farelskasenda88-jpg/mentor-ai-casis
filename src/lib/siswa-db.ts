@@ -37,6 +37,7 @@ export async function loadActivePackages(programId: string) {
       promoLabel: true,
       promoUntil: true,
       description: true,
+      intensive: true,
     },
   });
 }

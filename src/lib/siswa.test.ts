@@ -32,8 +32,9 @@ function sesi(key: string, date: string | null, extra: Partial<ScheduledSession>
     startTime: "08:00",
     endTime: "10:00",
     room: null,
+    phase: null,
     ...extra,
-  };
+  } as ScheduledSession;
 }
 
 test("kemajuan masa belajar: hari ke-11 dari 182", () => {
