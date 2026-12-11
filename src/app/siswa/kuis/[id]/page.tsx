@@ -10,7 +10,7 @@ import { startQuiz } from "@/app/actions/kuis";
 import { Button, Card, Notice } from "@/components/ui";
 import { Icon, SiswaShell } from "@/components/siswa-shell";
 import { KcChar } from "@/components/kc-char";
-import { KC_JENIS_LABEL } from "@/lib/kecermatan";
+import { kcJenisLabel, kcTotalItems } from "@/lib/kecermatan";
 
 export const metadata: Metadata = { title: "Kuis" };
 
@@ -30,6 +30,7 @@ export default async function KuisIntro({
   if (!a) notFound();
   const av = a.availability;
   const left = a.maxAttempts === 0 ? null : a.maxAttempts - a.attemptsUsed;
+  const kelompok = !!a.kecermatan?.paket?.some((c) => c.kind === "KELOMPOK");
   const canStart = av.state === "terbuka" && (left == null || left > 0 || !!a.inProgressId);
 
   const header = (
@@ -66,10 +67,34 @@ export default async function KuisIntro({
       {a.kecermatan ? (
         <Card className="flex flex-col gap-2 text-sm leading-relaxed">
           <h2 className="font-extrabold">Cara mengerjakan</h2>
-          <p>
-            {KC_JENIS_LABEL[a.kecermatan.jenis]}. Setiap kolom punya <strong>kunci 5 karakter</strong> berlabel A–E. Tiap soal
-            menampilkan 4 karakter; tekan huruf dari karakter yang <strong>hilang</strong>.
-          </p>
+          {kelompok ? (
+            <>
+              <p>
+                {kcJenisLabel(a.kecermatan)}. Setiap kolom punya <strong>5 kelompok huruf</strong> berlabel A–E. Tiap
+                soal berisi huruf-huruf <strong>salah satu kelompok</strong> dengan urutan diacak; tekan huruf
+                kelompoknya.
+              </p>
+              <div className="flex flex-col gap-2 rounded-xl bg-surface p-3">
+                <span className="text-xs font-bold text-muted">CONTOH</span>
+                <div className="grid grid-cols-5 text-center font-mono text-sm font-bold">
+                  {["KDUQO", "PSMFE", "CKRUF", "LSITD", "WLRFE"].map((g, i) => (
+                    <span key={i} className="flex flex-col items-center gap-0.5">
+                      {g}
+                      <span className="text-xs text-brand-600">{"ABCDE"[i]}</span>
+                    </span>
+                  ))}
+                </div>
+                <span>
+                  Soal: <strong className="font-mono">SDTIL</strong> → hurufnya sama dengan LSITD = <strong>D</strong>
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                {kcJenisLabel(a.kecermatan)}. Setiap kolom punya <strong>kunci 5 karakter</strong> berlabel A–E. Tiap
+                soal menampilkan 4 karakter; tekan huruf dari karakter yang <strong>hilang</strong>.
+              </p>
           <div className="flex flex-col gap-2 rounded-xl bg-surface p-3">
             <span className="text-xs font-bold text-muted">CONTOH</span>
             <div className="grid grid-cols-5 text-center">
@@ -88,9 +113,11 @@ export default async function KuisIntro({
               → yang hilang ★ = <strong>B</strong>
             </span>
           </div>
+            </>
+          )}
           <ul className="list-disc pl-5">
             <li>
-              {a.kecermatan.kolom} kolom × {a.kecermatan.butir} soal, waktu {a.kecermatan.detik} detik per kolom (total{" "}
+              {a.kecermatan.kolom} kolom, {kcTotalItems(a.kecermatan)} soal, waktu {a.kecermatan.detik} detik per kolom (total{" "}
               {Math.ceil((a.kecermatan.kolom * a.kecermatan.detik) / 60)} menit). Kolom berganti otomatis.
             </li>
             <li>Kerjakan secepat dan seteliti mungkin. Soal tidak bisa diulang atau dilewati.</li>

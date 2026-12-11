@@ -122,13 +122,13 @@ export function KecermatanRunner({ attemptId, title, config, seed, startedAt, se
     (label: string) => {
       if (done || finished.current) return;
       setAnswers((prev) => {
-        if (prev[k].length >= config.butir) return prev;
+        if (prev[k].length >= col.items.length) return prev;
         const next = [...prev];
         next[k] = prev[k] + label;
         return next;
       });
     },
-    [done, k, config.butir],
+    [done, k, col.items.length],
   );
 
   // Papan ketik: A–E atau 1–5.
@@ -189,7 +189,7 @@ export function KecermatanRunner({ attemptId, title, config, seed, startedAt, se
               {col.key.map((ch, i) => (
                 <td key={i} className={`${cell} p-1.5`}>
                   <span className="flex aspect-square items-center justify-center bg-white text-rb-black">
-                    <KcChar value={ch} size={34} />
+                    <KcChar value={ch} size={ch.length > 1 ? 15 : 34} />
                   </span>
                 </td>
               ))}
@@ -207,11 +207,11 @@ export function KecermatanRunner({ attemptId, title, config, seed, startedAt, se
         <section aria-live="polite" className="flex flex-col gap-2">
           <span className="text-base font-bold">Pertanyaan</span>
           {item ? (
-            <div className="grid grid-cols-4">
+            <div className="grid" style={{ gridTemplateColumns: `repeat(${item.shown.length}, minmax(0, 1fr))` }}>
               {item.shown.map((ch, i) => (
                 <span key={i} className={`${cell} -ml-0.5 p-2 first:ml-0`}>
                   <span className="flex aspect-square items-center justify-center bg-white text-rb-black">
-                    <KcChar value={ch} size={52} />
+                    <KcChar value={ch} size={item.shown.length > 4 ? 42 : 52} />
                   </span>
                 </span>
               ))}
@@ -237,11 +237,11 @@ export function KecermatanRunner({ attemptId, title, config, seed, startedAt, se
         </section>
 
         <p className="mt-auto text-center text-xs text-[#666]">
-          Kolom {k + 1} dari {config.kolom} · soal {Math.min(index + 1, config.butir)} dari {config.butir}
+          Kolom {k + 1} dari {config.kolom} · soal {Math.min(index + 1, col.items.length)} dari {col.items.length}
           {saveNote === "menyimpan" && " · menyimpan…"}
           {saveNote === "gagal" && " · belum tersimpan, dicoba lagi di kolom berikut"}
           <br />
-          Pilih huruf dari karakter yang tidak ada di pertanyaan. Di laptop bisa memakai tombol A–E atau 1–5.
+          {col.kind === "KELOMPOK" ? "Pilih kelompok yang hurufnya sama dengan pertanyaan." : "Pilih huruf dari karakter yang tidak ada di pertanyaan."} Di laptop bisa memakai tombol A–E atau 1–5.
         </p>
       </main>
     </div>

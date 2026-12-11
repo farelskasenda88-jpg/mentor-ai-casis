@@ -11,6 +11,7 @@ import { normalizePhone } from "../src/lib/phone";
 import { DEFAULT_WEEKLY_SLOTS, accessUntil, todayDate } from "../src/lib/jadwal";
 import { parseSyllabusCsv } from "../src/lib/silabus";
 import { seedSimulasiGuru } from "./seed-simulasi-guru";
+import { seedKecermatanTetap } from "./seed-kecermatan-tetap";
 import { DELIVERY_LABEL, PERINTIS, POLRI_PADAT, POLRI_PRICES } from "../src/lib/paket";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -38,6 +39,7 @@ async function main() {
   console.log(`Program: ${PROGRAMS.length} siap.`);
   await seedPolriTrial();
   await seedKecermatanPolri();
+  await seedKecermatanTetap(db);
   await recoverAdmin();
 
   const { SEED_ADMIN_NAME, SEED_ADMIN_PHONE, SEED_ADMIN_PASSWORD } = process.env;

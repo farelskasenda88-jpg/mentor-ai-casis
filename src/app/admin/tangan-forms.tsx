@@ -12,7 +12,7 @@ import {
   updateAssessment,
   updateKecermatan,
 } from "@/app/actions/kuis";
-import { KC_DEFAULT, KC_JENIS, KC_JENIS_LABEL, type KcConfig } from "@/lib/kecermatan";
+import { KC_DEFAULT, KC_JENIS, KC_JENIS_LABEL, type KcConfig, kcJenisLabel } from "@/lib/kecermatan";
 import { PSIKO_ASPECTS, PSIKO_LEVELS, PSIKO_LEVEL_LABEL, PSIKO_WEIGHTS } from "@/lib/psikogram";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
@@ -708,9 +708,11 @@ export function KecermatanSettingsForm({ assessmentId, value, locked }: { assess
       <FormStatus state={state} />
       {locked ? (
         <p className="text-sm">
-          {KC_JENIS_LABEL[value.jenis]} · {value.kolom} kolom × {value.butir} soal · {value.detik} detik per kolom.
+          {kcJenisLabel(value)} · {value.kolom} kolom × {value.butir} soal · {value.detik} detik per kolom.
           <span className="block text-xs text-muted">
-            Dikunci karena sudah ada siswa yang mengerjakan. Buat tes kecermatan baru untuk pengaturan lain.
+            {value.paket
+              ? "Soal tetap dari lembar latihan, tidak bisa diubah di sini."
+              : "Dikunci karena sudah ada siswa yang mengerjakan. Buat tes kecermatan baru untuk pengaturan lain."}
           </span>
         </p>
       ) : (

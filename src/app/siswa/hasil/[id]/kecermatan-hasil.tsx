@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CATEGORY_LABEL, PSIKO_LEVEL_LABEL, type PsikoResult } from "@/lib/psikogram";
 import type { KcConfig, KcResult } from "@/lib/kecermatan";
-import { KC_JENIS_LABEL, kcLevel } from "@/lib/kecermatan";
+import { kcLevel, kcJenisLabel, kcTotalItems } from "@/lib/kecermatan";
 import { formatScore } from "@/lib/penilaian";
 import { Card } from "@/components/ui";
 import { Icon, SiswaShell } from "@/components/siswa-shell";
@@ -152,7 +152,7 @@ export function KecermatanHasil({
           {formatScore(result.score)}
         </span>
         <span className="pb-1.5 text-sm text-[#b8c2d6]">
-          {result.benar} benar · {result.salah} salah · {result.dijawab} dari {config.kolom * config.butir} soal dikerjakan
+          {result.benar} benar · {result.salah} salah · {result.dijawab} dari {kcTotalItems(config)} soal dikerjakan
           <br />
           Dikumpulkan {submittedText} WITA
         </span>
@@ -216,7 +216,7 @@ export function KecermatanHasil({
           </table>
         </div>
         <p className="text-xs text-muted">
-          {KC_JENIS_LABEL[config.jenis]}, {config.kolom} kolom × {config.butir} soal, {config.detik} detik per kolom. Garis
+          {kcJenisLabel(config)}, {config.kolom} kolom × {config.butir} soal, {config.detik} detik per kolom. Garis
           terjawab yang rata menunjukkan keajegan; garis benar yang tidak turun di akhir menunjukkan ketahanan.
         </p>
       </Card>

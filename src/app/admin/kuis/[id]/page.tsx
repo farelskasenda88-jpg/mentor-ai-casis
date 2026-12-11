@@ -12,7 +12,7 @@ import { removeAssessmentQuestion, toggleAssessment } from "@/app/actions/kuis";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
 import { AddQuestionsForm, AssessmentSettingsForm, KecermatanSettingsForm, PsikoLevelForm, ThresholdForm } from "../../tangan-forms";
-import { KC_ASPECTS, KC_JENIS_LABEL, asKcConfig } from "@/lib/kecermatan";
+import { KC_ASPECTS, asKcConfig, kcJenisLabel } from "@/lib/kecermatan";
 import { asPsikoLevel, evaluatePsikogram, type PsikoResult } from "@/lib/psikogram";
 
 export const metadata: Metadata = { title: "Kuis" };
@@ -99,7 +99,7 @@ export default async function KuisDetail({
           <h1 className="text-2xl font-extrabold">{a.title}</h1>
           <span className="text-sm text-muted">
             {kc
-              ? `Tes kecermatan · ${KC_JENIS_LABEL[kc.jenis]} · ${kc.kolom} kolom × ${kc.butir} soal · ${kc.detik} detik/kolom`
+              ? `Tes kecermatan · ${kcJenisLabel(kc)} · ${kc.kolom} kolom × ${kc.butir} soal · ${kc.detik} detik/kolom`
               : `${KIND_TEXT[a.kind]} · ${SUBJECT_LABEL[a.subject]} · ${a.questions.length} soal · ${a.durationMinutes} menit`}{" "}
             ·{" "}
             {a.maxAttempts === 0 ? "boleh diulang" : `maks. ${a.maxAttempts}x`} ·{" "}
@@ -220,7 +220,7 @@ export default async function KuisDetail({
           {kc && (
             <Card className="flex flex-col gap-3">
               <h2 className="font-bold">Soal kecermatan</h2>
-              <KecermatanSettingsForm assessmentId={a.id} value={kc} locked={attempts.length > 0} />
+              <KecermatanSettingsForm assessmentId={a.id} value={kc} locked={attempts.length > 0 || !!kc.paket} />
             </Card>
           )}
           {!kc && (

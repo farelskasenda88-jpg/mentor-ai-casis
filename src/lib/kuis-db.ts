@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { accessState, todayDate, type ScheduledSession } from "./jadwal";
 import { loadEnrollmentSchedule, type StudentSchedule } from "./jadwal-db";
 import type { QuestionOption, QuestionType } from "./bank-soal";
-import { asKcConfig, gradeKecermatan, kcDurationMs, newSeed, type KcConfig } from "./kecermatan";
+import { asKcConfig, gradeKecermatan, kcDurationMs, kcTotalItems, newSeed, type KcConfig } from "./kecermatan";
 import {
   latestScore,
   gradeAttempt,
@@ -121,7 +121,7 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
       kind: a.kind,
       subject: a.subject,
       durationMinutes: a.durationMinutes,
-      questionCount: kc ? kc.kolom * kc.butir : a._count.questions,
+      questionCount: kc ? kcTotalItems(kc) : a._count.questions,
       maxAttempts: a.maxAttempts,
       syllabusItemId: a.syllabusItemId,
       availability: av,
@@ -271,7 +271,7 @@ export async function finalizeAttempt(attemptId: string, answers?: Answers) {
         submittedAt: new Date(Math.min(Date.now(), t.deadline.getTime() + GRACE_MS)),
         score: r.score,
         points: r.benar,
-        maxPoints: kc.kolom * kc.butir,
+        maxPoints: kcTotalItems(kc),
         correct: r.benar,
         breakdown: r.breakdown,
         needsGrading: false,

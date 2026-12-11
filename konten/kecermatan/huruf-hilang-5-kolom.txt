@@ -1,0 +1,70 @@
+               : Kecermatan – Huruf Hilang                                           : 1 Kolom 2 Menit
+               : 250 Soal
+
+
+Instruksi
+#casisjuara harus menggunakan LJK untuk menulis jawaban dari setiap soal yang ada, jangan lupa untuk
+selalu menghitung lama waktu pengerjaan pada setiap kolom. Selamat mengerjakan!
+
+    Kolom 1                Kolom 2              Kolom 3                   Kolom 4             Kolom 5
+ A         Y            A         E          A        W              A          U        A          D
+ B         D            B         D          B         S             B           I       B           F
+ C         H            C         C          C         D             C          O        C          Q
+ D        N             D         B          D         J             D          N        D          W
+ E         R            E         N          E         K             E          M        E           E
+      Soal                   Soal                 Soal                      Soal                Soal
+ 1      YDHN            1      EDNC          1      WKJD             1        IUNO       1        DFWE
+ 2      DNHR            2      EBDC          2      WJSK             2        NMUI       2        WDQF
+ 3      YDHR            3      ENDB          3       DJKS            3        UMIO       3        WFEQ
+ 4      DYNH            4      CBND          4      WJSK             4       ONMU        4        DFWQ
+ 5      HDNR            5      NCBE          5      KWJS             5        UIMO       5        FDEW
+ 6      DHRY            6      DBCN          6       KJDS            6       MNOU        6        WDFE
+ 7      NDHY            7      ENDB          7      WJSK             7        NMUI       7       DWQE
+ 8      YDHR            8      EBDN          8      JKDW             8        INMU       8        WFQD
+ 9      RHDN            9      EBDC          9       DJSK            9        OINM       9       DWEQ
+ 10     HDNR            10     CBDE          10     KJDW             10      MNUO        10       WFED
+ 11     DNRH            11     DBNC          11      DSJK            11       IMOU       11      QDWE
+ 12     YDHR            12     NBED          12     DJSW             12       IOUM       12       WFQE
+ 13     HRYD            13     CBED          13      DJSK            13       IUON       13       QFWE
+ 14     HRYN            14     CBDE          14     WJDK             14       IUMO       14      DQEW
+ 15     YRNH            15     NBDE          15     KJDW             15       OUIN       15       QDFE
+ 16     NDHR            16     BCND          16      DJSK            16       IUOM       16      QDEW
+ 17     YRHN            17     EDBC          17     JWDK             17       OUMI       17       WFED
+ 18     HYRN            18     DNCE          18     WJDS             18      MOUN        18       WDFE
+ 19     HYND            19     DENB          19     JDKW             19       INMU       19      EDQW
+ 20     DHRN            20     CBDE          20     JDSW             20       OUMI       20       FDEW
+ 21     YHRN            21     DNEC          21     WJDK             21       IOUN       21      QEWD
+ 22     HYRN            22     CNEB          22      KJDS            22      NMUO        22       DFWQ
+ 23     NDHY            23     EBND          23     KWJD             23       MNUI       23       WFQD
+ 24     HNYR            24     ENCD          24     DJWK             24       IOUM       24       WFQE
+ 25     RYHN            25     EBDC          25     JDKW             25       IOUN       25       EFQD
+ 26     DYRH            26     ENBC          26      JDSK            26       OUIM       26       QDEF
+ 27     RHYD            27     EBDC          27      SJDK            27       MUIO       27       DWEF
+ 28     NHRY            28     CNDE          28     SWJK             28       MNOI       28       DFWQ
+ 29     YRHD            29     DBNC          29     WDJS             29       IUOM       29       WEFD
+ 30     YRHN            30     DBCN          30     SDJW             30       IUMN       30       FDEQ
+ 31     YDHR            31     EBDN          31     SWKD             31      NMUO        31       QEWF
+ 32     HNRY            32     CNDB          32     JKDW             32       MUIO       32       FDEW
+ 33     YRHN            33     EBDC          33     WJDS             33       OIMN       33       FDWQ
+ 34     NHRY            34     DBCN          34      JDKS            34       MUIN       34       FWEQ
+ 35     NHYR            35     CBND          35     WJKD             35       IONM       35       DWQF
+ 36     DHNY            36     DEBN          36     DSWJ             36      MNOU        36       EDFW
+ 37     NDHR            37     DBNE          37      DJSK            37       OUMI       37      DEWQ
+ 38     HDNR            38     DCBE          38     KSWD             38       NMUI       38       WFQD
+ 39     HRNY            39     CBDE          39     DSWJ             39      UMNO        39       EFWD
+ 40     HDNR            40     DBNE          40      JDSK            40      OUMN        40      EQDW
+ 41     DHRY            41     ECDN          41     KDJW             41      OUMN        41       FDEW
+ 42     HRYN            42     DBCN          42      SJDK            42       IUMO       42      WDQE
+ 43     HDYR            43     CDEB          43     JWKD             43       OIUM       43       DFWQ
+ 44     NDHR            44     NBDE          44     DSKW             44       MUIN       44       WFQD
+ 45     HDYR            45     BNDE          45     JDKW             45       MOIU       45       DQEF
+ 46     HNYR            46     BCDE          46      JDSK            46       IUNM       46       WDQF
+ 47     HDYR            47     DENB          47      KJDS            47       MNOI       47      WDQE
+ 48     NDHR            48     DBEN          48     SJDW             48       IUOM       48       WFEQ
+ 49     HDYR            49     EDBC          49     WKSD             49       OIMN       49       WDEF
+ 50     HNRY            50     DBNC          50      DJSK            50       MNIO       50       FDWE
+
+
+
+                                                 1 | @casispolriid
+

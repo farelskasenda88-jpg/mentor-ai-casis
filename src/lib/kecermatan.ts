@@ -20,13 +20,18 @@ export const KC_JENIS_LABEL: Record<KcJenis, string> = {
 };
 
 export type KcConfig = {
-  jenis: KcJenis;
+  /** TETAP = soal tetap dari lembar latihan (lihat `paket`), selain itu dibuat acak dari seed. */
+  jenis: KcJenis | "TETAP";
   /** jumlah kolom */
   kolom: number;
   /** detik per kolom */
   detik: number;
-  /** soal per kolom */
+  /** soal per kolom (untuk soal tetap: jumlah soal terbanyak di satu kolom) */
   butir: number;
+  /** Soal tetap per kolom, mis. diimpor dari lembar latihan di Drive. */
+  paket?: KcColumn[];
+  /** Nama sumber soal tetap, untuk ditampilkan. */
+  sumber?: string;
 };
 
 export const KC_DEFAULT: KcConfig = { jenis: "CAMPUR", kolom: 10, detik: 60, butir: 50 };
@@ -37,10 +42,42 @@ export const LABELS = ["A", "B", "C", "D", "E"] as const;
 /** Nama aspek psikogram (harus sama dengan PSIKO_WEIGHTS di psikogram.ts). */
 export const KC_ASPECTS = { cepat: "Kecepatan Kerja", teliti: "Ketelitian Kerja", tahan: "Ketahanan Kerja" } as const;
 
+function asPaket(v: unknown): KcColumn[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > 20) return null;
+  const out: KcColumn[] = [];
+  for (const c of v) {
+    if (!c || typeof c !== "object") return null;
+    const { kind, key, items } = c as Record<string, unknown>;
+    if (!Array.isArray(key) || key.length !== 5 || !key.every((k) => typeof k === "string")) return null;
+    if (!Array.isArray(items) || !items.length || items.length > 100) return null;
+    const list: KcItem[] = [];
+    for (const it of items) {
+      const { shown, answer } = (it ?? {}) as Record<string, unknown>;
+      if (!Array.isArray(shown) || !shown.every((x) => typeof x === "string")) return null;
+      if (typeof answer !== "string" || !(LABELS as readonly string[]).includes(answer)) return null;
+      list.push({ shown: shown as string[], answer });
+    }
+    out.push({ kind: String(kind ?? "TETAP"), key: key as string[], items: list });
+  }
+  return out;
+}
+
 /** Baca konfigurasi dari kolom JSON Assessment.kecermatan. null = bukan tes kecermatan. */
 export function asKcConfig(v: unknown): KcConfig | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
+  const paket = asPaket(o.paket);
+  if (paket) {
+    const detik = typeof o.detik === "number" && Number.isInteger(o.detik) && o.detik >= KC_LIMITS.detik[0] && o.detik <= KC_LIMITS.detik[1] ? o.detik : KC_DEFAULT.detik;
+    return {
+      jenis: "TETAP",
+      kolom: paket.length,
+      detik,
+      butir: Math.max(...paket.map((c) => c.items.length)),
+      paket,
+      sumber: typeof o.sumber === "string" ? o.sumber.slice(0, 120) : undefined,
+    };
+  }
   const int = (x: unknown, [lo, hi]: readonly [number, number], d: number) =>
     typeof x === "number" && Number.isInteger(x) && x >= lo && x <= hi ? x : d;
   return {
@@ -83,7 +120,7 @@ export type KcKind = "ANGKA" | "HURUF" | "SIMBOL";
 
 /** Jenis karakter tiap kolom. CAMPUR = bergantian angka, huruf, simbol. */
 export function columnKind(c: KcConfig, kolom: number): KcKind {
-  if (c.jenis !== "CAMPUR") return c.jenis;
+  if (c.jenis !== "CAMPUR" && c.jenis !== "TETAP") return c.jenis;
   return (["ANGKA", "HURUF", "SIMBOL"] as const)[kolom % 3];
 }
 
@@ -97,10 +134,12 @@ function pickDistinct<T>(pool: T[], n: number, r: () => number): T[] {
 }
 
 export type KcItem = { shown: string[]; answer: string };
-export type KcColumn = { kind: KcKind; key: string[]; items: KcItem[] };
+/** kind: ANGKA/HURUF/SIMBOL (acak) atau jenis lembar soal tetap (mis. KELOMPOK). */
+export type KcColumn = { kind: string; key: string[]; items: KcItem[] };
 
 /** Buat satu kolom: kunci 5 karakter + `butir` soal (4 karakter, satu hilang). */
 export function makeColumn(seed: number, c: KcConfig, kolom: number): KcColumn {
+  if (c.paket) return c.paket[kolom] ?? { kind: "TETAP", key: [], items: [] };
   const r = rng((seed ^ Math.imul(kolom + 1, 0x9e3779b1)) >>> 0);
   const kind = columnKind(c, kolom);
   const pool = kind === "ANGKA" ? DIGITS : kind === "HURUF" ? LETTERS : SYMBOLS;
@@ -194,13 +233,14 @@ export function gradeKecermatan(c: KcConfig, seed: number, answers: KcAnswers): 
   for (let k = 0; k < c.kolom; k++) {
     const col = makeColumn(seed, c, k);
     const a = cleanColumn(answers[colKey(k)] ?? "", c.butir) ?? "";
+    const dikerjakan = Math.min(a.length, col.items.length);
     let benar = 0;
-    for (let i = 0; i < a.length; i++) if (a[i] === col.items[i].answer) benar++;
-    columns.push({ dijawab: a.length, benar, salah: a.length - benar });
+    for (let i = 0; i < dikerjakan; i++) if (a[i] === col.items[i].answer) benar++;
+    columns.push({ dijawab: dikerjakan, benar, salah: dikerjakan - benar });
   }
   const dijawab = columns.reduce((n, x) => n + x.dijawab, 0);
   const benar = columns.reduce((n, x) => n + x.benar, 0);
-  const total = c.kolom * c.butir;
+  const total = kcTotalItems(c);
   const kecepatan = round1((dijawab / total) * 100);
   const ketelitian = dijawab ? round1((benar / dijawab) * 100) : 0;
   const keajegan = keajeganOf(columns.map((x) => x.dijawab));
@@ -224,6 +264,16 @@ export function gradeKecermatan(c: KcConfig, seed: number, answers: KcAnswers): 
       [KC_ASPECTS.tahan]: { got: tahan, max: 100, correct: tahan, total: 100 },
     },
   };
+}
+
+/** Jumlah seluruh soal tes. */
+export function kcTotalItems(c: KcConfig): number {
+  return c.paket ? c.paket.reduce((n, col) => n + col.items.length, 0) : c.kolom * c.butir;
+}
+
+/** Label jenis soal untuk tampilan. */
+export function kcJenisLabel(c: KcConfig): string {
+  return c.jenis === "TETAP" ? `Soal tetap${c.sumber ? `: ${c.sumber}` : ""}` : kcJenisLabel(c);
 }
 
 /** Seed acak baru (bilangan bulat positif 31-bit, muat di kolom Int Postgres). */
