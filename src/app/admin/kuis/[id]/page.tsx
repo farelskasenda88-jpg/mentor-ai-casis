@@ -11,7 +11,8 @@ import { KIND_TEXT, itemOptions } from "@/lib/staf-db";
 import { removeAssessmentQuestion, toggleAssessment } from "@/app/actions/kuis";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
-import { AddQuestionsForm, AssessmentSettingsForm, PsikoLevelForm, ThresholdForm } from "../../tangan-forms";
+import { AddQuestionsForm, AssessmentSettingsForm, KecermatanSettingsForm, PsikoLevelForm, ThresholdForm } from "../../tangan-forms";
+import { KC_ASPECTS, KC_JENIS_LABEL, asKcConfig } from "@/lib/kecermatan";
 import { asPsikoLevel, evaluatePsikogram, type PsikoResult } from "@/lib/psikogram";
 
 export const metadata: Metadata = { title: "Kuis" };
@@ -65,6 +66,7 @@ export default async function KuisDetail({
       take: 300,
     }),
   ]);
+  const kc = asKcConfig(a.kecermatan);
   const thresholds = asThresholds(a.thresholds);
   const psikoLevel = asPsikoLevel(a.psikoLevel);
   type Row = { name: string; best: number | null; skd: ThresholdResult | null; psiko: PsikoResult | null; count: number; last: Date | null; open: boolean; grading: boolean };
@@ -96,7 +98,10 @@ export default async function KuisDetail({
         <div className="flex flex-col">
           <h1 className="text-2xl font-extrabold">{a.title}</h1>
           <span className="text-sm text-muted">
-            {KIND_TEXT[a.kind]} · {SUBJECT_LABEL[a.subject]} · {a.questions.length} soal · {a.durationMinutes} menit ·{" "}
+            {kc
+              ? `Tes kecermatan · ${KC_JENIS_LABEL[kc.jenis]} · ${kc.kolom} kolom × ${kc.butir} soal · ${kc.detik} detik/kolom`
+              : `${KIND_TEXT[a.kind]} · ${SUBJECT_LABEL[a.subject]} · ${a.questions.length} soal · ${a.durationMinutes} menit`}{" "}
+            ·{" "}
             {a.maxAttempts === 0 ? "boleh diulang" : `maks. ${a.maxAttempts}x`} ·{" "}
             {a.syllabusItem ? `terbuka bersama Bln ${a.syllabusItem.month} · ${a.syllabusItem.topic}` : "latihan bebas"}
           </span>
@@ -167,7 +172,13 @@ export default async function KuisDetail({
                       )}
                       {psikoLevel && (
                         <td className="px-3 py-2">
-                          {s.psiko ? (
+                          {s.psiko && kc ? (
+                            <span className="text-xs">
+                              {s.psiko.rows
+                                .map((r) => `${r.aspect.replace(" Kerja", "")} ${r.category}`)
+                                .join(" · ")}
+                            </span>
+                          ) : s.psiko ? (
                             <strong className={s.psiko.ms ? "text-ok-700" : "text-danger-600"}>
                               {s.psiko.ms ? "MS" : "TMS"} · posisi {s.psiko.position}
                               {s.psiko.partial && <span className="text-xs font-normal text-muted"> (perkiraan)</span>}
@@ -194,6 +205,7 @@ export default async function KuisDetail({
             <h2 className="font-bold">Pengaturan</h2>
             <AssessmentSettingsForm
               items={items.filter((i) => i.subject === a.subject)}
+              kecermatan={!!kc}
               value={{
                 id: a.id,
                 title: a.title,
@@ -205,6 +217,13 @@ export default async function KuisDetail({
               }}
             />
           </Card>
+          {kc && (
+            <Card className="flex flex-col gap-3">
+              <h2 className="font-bold">Soal kecermatan</h2>
+              <KecermatanSettingsForm assessmentId={a.id} value={kc} locked={attempts.length > 0} />
+            </Card>
+          )}
+          {!kc && (
           <Card className="flex flex-col gap-3">
             <h2 className="font-bold">Ambang batas &amp; kelulusan</h2>
             <ThresholdForm
@@ -213,21 +232,25 @@ export default async function KuisDetail({
               categories={[...new Set(a.questions.map((q) => q.question.category))]}
             />
           </Card>
+          )}
           <Card className="flex flex-col gap-3">
             <h2 className="font-bold">Psikogram Polri</h2>
             <PsikoLevelForm
               assessmentId={a.id}
               value={a.psikoLevel}
-              categories={[...new Set(a.questions.map((q) => q.question.category))]}
+              categories={kc ? Object.values(KC_ASPECTS) : [...new Set(a.questions.map((q) => q.question.category))]}
             />
           </Card>
+          {!kc && (
           <Card className="flex flex-col gap-3">
             <h2 className="font-bold">Tambah soal acak</h2>
             <AddQuestionsForm assessmentId={a.id} categories={cats.map((c) => ({ category: c.category, count: c._count }))} />
           </Card>
+          )}
         </div>
       </div>
 
+      {!kc && (
       <Card className="flex flex-col gap-3">
         <h2 className="font-bold">Soal di {KIND_TEXT[a.kind].toLowerCase()} ini · {a.questions.length}</h2>
         <ol className="flex flex-col divide-y divide-line">
@@ -249,6 +272,7 @@ export default async function KuisDetail({
           ))}
         </ol>
       </Card>
+      )}
     </AppShell>
   );
 }

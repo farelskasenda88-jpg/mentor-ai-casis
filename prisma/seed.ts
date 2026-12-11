@@ -4,7 +4,7 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { normalizePhone } from "../src/lib/phone";
@@ -37,6 +37,7 @@ async function main() {
   }
   console.log(`Program: ${PROGRAMS.length} siap.`);
   await seedPolriTrial();
+  await seedKecermatanPolri();
   await recoverAdmin();
 
   const { SEED_ADMIN_NAME, SEED_ADMIN_PHONE, SEED_ADMIN_PASSWORD } = process.env;
@@ -335,3 +336,28 @@ main()
     process.exit(1);
   })
   .finally(() => db.$disconnect());
+
+/**
+ * Latihan kecermatan Polri bawaan (sekali saja): 10 kolom x 50 soal, 60 detik per kolom, angka/huruf/simbol
+ * bergantian, boleh diulang, terbuka selama masa belajar. Admin bisa membuat versi lain di menu Kuis & try out.
+ */
+async function seedKecermatanPolri() {
+  const polri = await db.program.findUniqueOrThrow({ where: { slug: "polri" } });
+  const ada = await db.assessment.count({ where: { programId: polri.id, kecermatan: { not: Prisma.DbNull } } });
+  if (ada > 0) return;
+  await db.assessment.create({
+    data: {
+      programId: polri.id,
+      title: "Latihan Tes Kecermatan (angka, huruf, simbol)",
+      kind: "KUIS",
+      subject: "PSIKOTES",
+      durationMinutes: 10,
+      maxAttempts: 0,
+      shuffle: false,
+      showReview: true,
+      psikoLevel: "BINTARA",
+      kecermatan: { jenis: "CAMPUR", kolom: 10, detik: 60, butir: 50 },
+    },
+  });
+  console.log("Latihan kecermatan Polri dibuat.");
+}

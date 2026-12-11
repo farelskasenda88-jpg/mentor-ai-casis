@@ -59,15 +59,15 @@ export default async function KuisAdminPage({ params }: { params: Promise<{ slug
                         {a.title}
                       </Link>
                       <span className="text-muted">
-                        {KIND_TEXT[a.kind]} · {SUBJECT_LABEL[a.subject]} · {a._count.questions} soal · {a.durationMinutes}{" "}
-                        menit · {a._count.attempts} pengerjaan
+                        {a.kecermatan ? "Tes kecermatan" : `${KIND_TEXT[a.kind]} · ${SUBJECT_LABEL[a.subject]} · ${a._count.questions} soal`}{" "}
+                        · {a.durationMinutes} menit · {a._count.attempts} pengerjaan
                       </span>
                       <span className="text-xs text-muted">
                         {a.syllabusItem ? `Terbuka bersama: Bln ${a.syllabusItem.month} · ${a.syllabusItem.topic}` : "Latihan bebas"}
                       </span>
                     </span>
                     <span className={`text-xs font-bold ${a.active ? "text-ok-700" : "text-muted"}`}>
-                      {a.active ? (a._count.questions ? "Aktif" : "Belum ada soal") : "Nonaktif"}
+                      {a.active ? (a._count.questions || a.kecermatan ? "Aktif" : "Belum ada soal") : "Nonaktif"}
                     </span>
                   </li>
                 ))}

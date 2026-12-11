@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { accessState, todayDate, type ScheduledSession } from "./jadwal";
 import { loadEnrollmentSchedule, type StudentSchedule } from "./jadwal-db";
 import type { QuestionOption, QuestionType } from "./bank-soal";
+import { asKcConfig, gradeKecermatan, kcDurationMs, newSeed, type KcConfig } from "./kecermatan";
 import {
   latestScore,
   gradeAttempt,
@@ -87,6 +88,8 @@ export type StudentAssessmentRow = {
   /** Nilai pengerjaan terakhir yang dikumpulkan (yang dipakai di rekap). */
   latest: number | null;
   lastAttemptId: string | null;
+  /** Tes kecermatan (soal dibuat otomatis); null = kuis/try out biasa. */
+  kecermatan: KcConfig | null;
 };
 
 /** Semua kuis/try out aktif program siswa beserta status buka dan riwayat pengerjaannya. */
@@ -108,7 +111,8 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
   const rows: StudentAssessmentRow[] = [];
   for (const a of list) {
     const av = availability(a, schedule, today);
-    if (av.state === "tidak-ada" || a._count.questions === 0) continue;
+    const kc = asKcConfig(a.kecermatan);
+    if (av.state === "tidak-ada" || (a._count.questions === 0 && !kc)) continue;
     const inProgress = a.attempts.find((t) => !t.submittedAt && t.deadline.getTime() + GRACE_MS > now);
     const done = a.attempts.filter((t) => t.submittedAt);
     rows.push({
@@ -117,7 +121,7 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
       kind: a.kind,
       subject: a.subject,
       durationMinutes: a.durationMinutes,
-      questionCount: a._count.questions,
+      questionCount: kc ? kc.kolom * kc.butir : a._count.questions,
       maxAttempts: a.maxAttempts,
       syllabusItemId: a.syllabusItemId,
       availability: av,
@@ -125,6 +129,7 @@ export async function listStudentAssessments(studentId: string, schedule: Studen
       inProgressId: inProgress?.id ?? null,
       latest: latestScore(done),
       lastAttemptId: done[0]?.id ?? null,
+      kecermatan: kc,
     });
   }
   return rows;
@@ -140,7 +145,8 @@ export async function startAttempt(studentId: string, assessmentId: string): Pro
     where: { id: assessmentId, programId: schedule.programId, active: true },
     include: { questions: { orderBy: { position: "asc" }, select: { questionId: true } } },
   });
-  if (!a || !a.questions.length) return { ok: false, message: "Kuis tidak ditemukan." };
+  const kc = a ? asKcConfig(a.kecermatan) : null;
+  if (!a || (!a.questions.length && !kc)) return { ok: false, message: "Kuis tidak ditemukan." };
   const av = availability(a, schedule);
   if (av.state !== "terbuka")
     return { ok: false, message: av.state === "terkunci" ? "Kuis ini belum terbuka." : "Kuis ini sudah tidak tersedia." };
@@ -156,6 +162,23 @@ export async function startAttempt(studentId: string, assessmentId: string): Pro
   for (const t of attempts) if (!t.submittedAt) await finalizeAttempt(t.id);
   if (a.maxAttempts > 0 && attempts.length >= a.maxAttempts)
     return { ok: false, message: `Batas pengerjaan sudah tercapai (${a.maxAttempts} kali).` };
+
+  if (kc) {
+    // Kecermatan: cukup simpan seed; soal dibuat di peramban. Waktu = jumlah kolom x detik per kolom.
+    const t = await db.attempt.create({
+      data: {
+        assessmentId: a.id,
+        studentId,
+        enrollmentId: schedule.enrollmentId,
+        startedAt: new Date(now),
+        deadline: new Date(now + kcDurationMs(kc)),
+        questionIds: [],
+        seed: newSeed(),
+      },
+      select: { id: true },
+    });
+    return { ok: true, attemptId: t.id };
+  }
 
   const ids = a.questions.map((q) => q.questionId);
   const created = await db.attempt.create({
@@ -232,9 +255,30 @@ export function numbersOf(v: Prisma.JsonValue): Record<string, number> {
 
 /** Hitung nilai dan tandai selesai. Aman dipanggil berulang (yang sudah selesai tidak diubah). */
 export async function finalizeAttempt(attemptId: string, answers?: Answers) {
-  const t = await db.attempt.findUnique({ where: { id: attemptId } });
+  const t = await db.attempt.findUnique({
+    where: { id: attemptId },
+    include: { assessment: { select: { kecermatan: true } } },
+  });
   if (!t || t.submittedAt) return t;
   const final = answers ?? answersOf(t.answers);
+  const kc = asKcConfig(t.assessment.kecermatan);
+  if (kc && t.seed != null) {
+    const r = gradeKecermatan(kc, t.seed, final);
+    await db.attempt.updateMany({
+      where: { id: t.id, submittedAt: null },
+      data: {
+        answers: final,
+        submittedAt: new Date(Math.min(Date.now(), t.deadline.getTime() + GRACE_MS)),
+        score: r.score,
+        points: r.benar,
+        maxPoints: kc.kolom * kc.butir,
+        correct: r.benar,
+        breakdown: r.breakdown,
+        needsGrading: false,
+      },
+    });
+    return db.attempt.findUnique({ where: { id: t.id } });
+  }
   const qs = await attemptQuestions(idsOf(t.questionIds));
   const g = gradeAttempt(qs.map(toGradable), final, numbersOf(t.essayPoints));
   // updateMany + syarat submittedAt null: mencegah dua kiriman bersamaan menimpa satu sama lain.
@@ -257,7 +301,7 @@ export async function finalizeAttempt(attemptId: string, answers?: Answers) {
 /** Nilai ulang setelah pelatih menilai essay. */
 export async function regradeAttempt(attemptId: string) {
   const t = await db.attempt.findUnique({ where: { id: attemptId } });
-  if (!t || !t.submittedAt) return;
+  if (!t || !t.submittedAt || t.seed != null) return; // kecermatan tidak punya essay
   const qs = await attemptQuestions(idsOf(t.questionIds));
   const g = gradeAttempt(qs.map(toGradable), answersOf(t.answers), numbersOf(t.essayPoints));
   await db.attempt.update({

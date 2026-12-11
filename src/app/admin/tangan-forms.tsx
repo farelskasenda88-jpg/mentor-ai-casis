@@ -4,7 +4,15 @@
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { createQuestion, importQuestions, setQuestionsActive, updateQuestion } from "@/app/actions/bank-soal";
-import { addRandomQuestions, createAssessment, setPsikoLevel, setThresholds, updateAssessment } from "@/app/actions/kuis";
+import {
+  addRandomQuestions,
+  createAssessment,
+  setPsikoLevel,
+  setThresholds,
+  updateAssessment,
+  updateKecermatan,
+} from "@/app/actions/kuis";
+import { KC_DEFAULT, KC_JENIS, KC_JENIS_LABEL, type KcConfig } from "@/lib/kecermatan";
 import { PSIKO_ASPECTS, PSIKO_LEVELS, PSIKO_LEVEL_LABEL, PSIKO_WEIGHTS } from "@/lib/psikogram";
 import { addMaterial } from "@/app/actions/materi";
 import { gradeEssay, setManualScore, setPassScore } from "@/app/actions/nilai";
@@ -518,13 +526,39 @@ export function AssessmentForm({
   const [state, action, pending] = useActionState(createAssessment, undefined);
   const [subject, setSubject] = useState("PSIKOTES");
   const [kind, setKind] = useState("KUIS");
+  const [format, setFormat] = useState("BANK");
   const cats = categories.filter((c) => c.subject === subject);
   const total = cats.reduce((n, c) => n + c.count, 0);
+  const kc = format === "KECERMATAN";
   return (
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="programId" value={programId} />
       <FormStatus state={state} />
-      <Field label="Judul" name="title" placeholder="Kuis Numerik 1" errors={state?.errors?.title} required />
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="format" className="text-sm font-semibold">
+          Bentuk soal
+        </label>
+        <select
+          id="format"
+          name="format"
+          value={format}
+          onChange={(e) => {
+            setFormat(e.target.value);
+            if (e.target.value === "KECERMATAN") setSubject("PSIKOTES");
+          }}
+          className="h-12 rounded-xl border border-[#c9d2e3] bg-white px-3"
+        >
+          <option value="BANK">Soal dari bank soal</option>
+          <option value="KECERMATAN">Tes kecermatan Polri (soal dibuat otomatis)</option>
+        </select>
+      </div>
+      <Field
+        label="Judul"
+        name="title"
+        placeholder={kc ? "Tes Kecermatan 1" : "Kuis Numerik 1"}
+        errors={state?.errors?.title}
+        required
+      />
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="kind" className="text-sm font-semibold">
@@ -550,7 +584,8 @@ export function AssessmentForm({
             name="subject"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="h-12 rounded-xl border border-[#c9d2e3] bg-white px-3"
+            disabled={kc}
+            className="h-12 rounded-xl border border-[#c9d2e3] bg-white px-3 disabled:bg-surface"
           >
             {SUBJECT_OPTIONS.map(([v, l]) => (
               <option key={v} value={v}>
@@ -576,15 +611,19 @@ export function AssessmentForm({
             </option>
           ))}
       </Select>
+      {kc && <input type="hidden" name="subject" value="PSIKOTES" />}
+      {kc && <KecermatanFields errors={state?.errors} />}
       <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="Durasi (menit)"
-          name="durationMinutes"
-          inputMode="numeric"
-          defaultValue="30"
-          key={`d-${kind}`}
-          errors={state?.errors?.durationMinutes}
-        />
+        {!kc && (
+          <Field
+            label="Durasi (menit)"
+            name="durationMinutes"
+            inputMode="numeric"
+            defaultValue="30"
+            key={`d-${kind}`}
+            errors={state?.errors?.durationMinutes}
+          />
+        )}
         <Field
           label="Batas pengerjaan"
           name="maxAttempts"
@@ -595,6 +634,8 @@ export function AssessmentForm({
           errors={state?.errors?.maxAttempts}
         />
       </div>
+      {!kc && (
+        <>
       <Select label="Ambil soal dari kategori" name="category" defaultValue="" key={`c-${subject}`}>
         <option value="">Semua kategori {subject.toLowerCase()} ({total} soal aktif)</option>
         {cats.map((c) => (
@@ -623,7 +664,63 @@ export function AssessmentForm({
           Untuk try out, kunci sebaiknya dibuka setelah semua siswa selesai (centang lewat Pengaturan) supaya tidak bocor.
         </p>
       )}
+        </>
+      )}
       <Button disabled={pending}>Buat</Button>
+    </form>
+  );
+}
+
+/** Isian pengaturan tes kecermatan (jenis karakter, jumlah kolom, detik, soal per kolom). */
+function KecermatanFields({ value = KC_DEFAULT, errors }: { value?: KcConfig; errors?: Record<string, string[] | undefined> }) {
+  const [kolom, setKolom] = useState(String(value.kolom));
+  const [detik, setDetik] = useState(String(value.detik));
+  const minutes = (Number(kolom) * Number(detik)) / 60;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
+      <Select label="Jenis karakter" name="kcJenis" defaultValue={value.jenis} errors={errors?.jenis}>
+        {KC_JENIS.map((j) => (
+          <option key={j} value={j}>
+            {KC_JENIS_LABEL[j]}
+          </option>
+        ))}
+      </Select>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="Kolom" name="kcKolom" inputMode="numeric" value={kolom} onChange={(e) => setKolom(e.target.value)} errors={errors?.kolom} />
+        <Field label="Detik/kolom" name="kcDetik" inputMode="numeric" value={detik} onChange={(e) => setDetik(e.target.value)} errors={errors?.detik} />
+        <Field label="Soal/kolom" name="kcButir" inputMode="numeric" defaultValue={String(value.butir)} errors={errors?.butir} />
+      </div>
+      <p className="text-xs text-muted">
+        Standar latihan Polri: 10 kolom, 60 detik, 50 soal per kolom.
+        {Number.isFinite(minutes) && minutes > 0 && ` Lama tes ± ${Math.round(minutes * 10) / 10} menit.`} Soal dibuat acak
+        dan berbeda untuk tiap siswa dan tiap pengerjaan; hasil masuk ke psikogram (kecepatan, ketelitian, ketahanan
+        kerja).
+      </p>
+    </div>
+  );
+}
+
+export function KecermatanSettingsForm({ assessmentId, value, locked }: { assessmentId: string; value: KcConfig; locked: boolean }) {
+  const [state, action, pending] = useActionState(updateKecermatan, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="assessmentId" value={assessmentId} />
+      <FormStatus state={state} />
+      {locked ? (
+        <p className="text-sm">
+          {KC_JENIS_LABEL[value.jenis]} · {value.kolom} kolom × {value.butir} soal · {value.detik} detik per kolom.
+          <span className="block text-xs text-muted">
+            Dikunci karena sudah ada siswa yang mengerjakan. Buat tes kecermatan baru untuk pengaturan lain.
+          </span>
+        </p>
+      ) : (
+        <>
+          <KecermatanFields value={value} errors={state?.errors} />
+          <Button variant="outline" disabled={pending}>
+            Simpan pengaturan kecermatan
+          </Button>
+        </>
+      )}
     </form>
   );
 }
@@ -631,7 +728,9 @@ export function AssessmentForm({
 export function AssessmentSettingsForm({
   value,
   items,
+  kecermatan = false,
 }: {
+  kecermatan?: boolean;
   value: {
     id: string;
     title: string;
@@ -663,13 +762,17 @@ export function AssessmentSettingsForm({
         ))}
       </Select>
       <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="Durasi (menit)"
-          name="durationMinutes"
-          inputMode="numeric"
-          defaultValue={String(value.durationMinutes)}
-          errors={state?.errors?.durationMinutes}
-        />
+        {kecermatan ? (
+          <input type="hidden" name="durationMinutes" value={String(value.durationMinutes)} />
+        ) : (
+          <Field
+            label="Durasi (menit)"
+            name="durationMinutes"
+            inputMode="numeric"
+            defaultValue={String(value.durationMinutes)}
+            errors={state?.errors?.durationMinutes}
+          />
+        )}
         <Field
           label="Batas pengerjaan"
           name="maxAttempts"
@@ -679,8 +782,12 @@ export function AssessmentSettingsForm({
           errors={state?.errors?.maxAttempts}
         />
       </div>
-      <Check name="shuffle" label="Acak urutan soal untuk tiap siswa" defaultChecked={value.shuffle} />
-      <Check name="showReview" label="Tampilkan kunci & pembahasan setelah selesai" defaultChecked={value.showReview} />
+      {!kecermatan && (
+        <>
+          <Check name="shuffle" label="Acak urutan soal untuk tiap siswa" defaultChecked={value.shuffle} />
+          <Check name="showReview" label="Tampilkan kunci & pembahasan setelah selesai" defaultChecked={value.showReview} />
+        </>
+      )}
       <Button variant="outline" disabled={pending}>
         Simpan pengaturan
       </Button>

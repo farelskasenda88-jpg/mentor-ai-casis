@@ -8,7 +8,9 @@ import { answersOf, isPastDeadline, asOptions, attemptQuestions, finalizeAttempt
 import { asThresholds, evaluateThresholds, formatScore, gradeQuestion, weaknesses, type Breakdown } from "@/lib/penilaian";
 import { youtubeEmbed } from "@/lib/materi";
 import { CATEGORY_LABEL, PSIKO_LEVEL_LABEL, asPsikoLevel, evaluatePsikogram } from "@/lib/psikogram";
+import { asKcConfig, gradeKecermatan } from "@/lib/kecermatan";
 import { Card, Notice } from "@/components/ui";
+import { KecermatanHasil } from "./kecermatan-hasil";
 import { CheckIcon, Icon, SiswaShell } from "@/components/siswa-shell";
 
 export const metadata: Metadata = { title: "Hasil" };
@@ -32,6 +34,18 @@ export default async function HasilPage({ params }: { params: Promise<{ id: stri
     t = (await finalizeAttempt(t.id))!;
   }
   const a = await db.assessment.findUniqueOrThrow({ where: { id: t.assessmentId } });
+  const kc = asKcConfig(a.kecermatan);
+  if (kc && t.seed != null) {
+    return (
+      <KecermatanHasil
+        title={a.title}
+        config={kc}
+        result={gradeKecermatan(kc, t.seed, answersOf(t.answers))}
+        psiko={evaluatePsikogram(t.breakdown as Breakdown | null, asPsikoLevel(a.psikoLevel) ?? "BINTARA")}
+        submittedText={t.submittedAt ? dateTime.format(t.submittedAt) : "-"}
+      />
+    );
+  }
   const questions = await attemptQuestions(idsOf(t.questionIds));
   const answers = answersOf(t.answers);
   const essay = numbersOf(t.essayPoints);
