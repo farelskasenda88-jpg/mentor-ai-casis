@@ -37,12 +37,28 @@ export async function findPasswordReset(token: string) {
   return reset;
 }
 
+function resetText(name: string, url: string): string {
+  return (
+    `Halo ${name}, ini tautan untuk membuat kata sandi baru akun Mentor AI (Rumah Binlat): ${url} ` +
+    `Tautan berlaku ${RESET_HOURS} jam dan hanya bisa dipakai sekali. Jangan bagikan tautan ini ke orang lain.`
+  );
+}
+
 /** Pesan WhatsApp siap kirim berisi tautan atur ulang sandi. */
 export function resetWhatsappUrl(phone: string, name: string, url: string): string {
-  const text =
-    `Halo ${name}, ini tautan untuk membuat kata sandi baru akun Mentor AI (Rumah Binlat): ${url} ` +
-    `Tautan berlaku ${RESET_HOURS} jam dan hanya bisa dipakai sekali. Jangan bagikan tautan ini ke orang lain.`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(resetText(name, url))}`;
+}
+
+/**
+ * Email siap kirim (mailto:) berisi tautan atur ulang sandi. Dibuka di aplikasi email admin
+ * (Gmail/HP), jadi tanpa biaya dan tanpa layanan email tambahan. Email otomatis menyusul nanti.
+ */
+export function resetEmailUrl(email: string, name: string, url: string): string {
+  const subject = "Tautan kata sandi baru Mentor AI (Rumah Binlat)";
+  const body =
+    resetText(name, url) +
+    "\n\nJika Anda tidak meminta kata sandi baru, abaikan email ini dan hubungi admin Rumah Binlat.";
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /** Nomor WhatsApp admin untuk halaman "Lupa kata sandi" (variabel ADMIN_WHATSAPP, opsional). */

@@ -9,7 +9,7 @@ import { logActivity } from "@/lib/aktivitas";
 import { canManageStaff } from "@/lib/peran";
 import { BCRYPT_COST } from "@/lib/password";
 import { createSession, deleteAllSessionsFor } from "@/lib/session";
-import { findPasswordReset, issuePasswordReset, resetWhatsappUrl, RESET_HOURS } from "@/lib/atur-sandi";
+import { findPasswordReset, issuePasswordReset, resetEmailUrl, resetWhatsappUrl, RESET_HOURS } from "@/lib/atur-sandi";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { hashToken } from "@/lib/tokens";
 import { fieldErrors, NewPasswordSchema, type FormState } from "@/lib/validation";
@@ -17,21 +17,25 @@ import { fieldErrors, NewPasswordSchema, type FormState } from "@/lib/validation
 const ROLE_TEXT = { SISWA: "siswa", WALI: "orang tua/wali", PELATIH: "guru", ADMIN: "admin", SUPERADMIN: "super admin" } as const;
 
 export type ResetLinkState =
-  | (NonNullable<FormState> & { url?: string; waUrl?: string; who?: string })
+  | (NonNullable<FormState> & { url?: string; waUrl?: string; mailUrl?: string; who?: string })
   | undefined;
 
-/** Admin membuat tautan atur ulang sandi untuk akun lain berdasarkan nomor HP. */
+/** Admin membuat tautan atur ulang sandi untuk akun lain berdasarkan nomor HP atau email. */
 export async function createResetLink(_prev: ResetLinkState, formData: FormData): Promise<ResetLinkState> {
   const admin = await requireRole("ADMIN");
-  const phone = normalizePhone(String(formData.get("phone") ?? ""));
-  if (!phone) return { errors: { phone: ["Nomor HP tidak valid. Contoh: 0812 3456 7890"] } };
+  const raw = String(formData.get("phone") ?? "").trim();
+  const isEmail = raw.includes("@");
+  const phone = isEmail ? null : normalizePhone(raw);
+  if (!isEmail && !phone) {
+    return { errors: { phone: ["Nomor HP atau email tidak valid. Contoh: 0812 3456 7890 atau nama@gmail.com"] } };
+  }
   const target = await db.user.findUnique({
-    where: { phone },
-    select: { id: true, name: true, role: true, status: true, phone: true },
+    where: phone ? { phone } : { email: raw.toLowerCase() },
+    select: { id: true, name: true, role: true, status: true, phone: true, email: true },
   });
   // Akun Super Admin disembunyikan dari admin lain: diperlakukan seperti tidak ada.
   if (!target || (target.role === "SUPERADMIN" && admin.role !== "SUPERADMIN")) {
-    return { errors: { phone: ["Tidak ada akun dengan nomor HP ini."] } };
+    return { errors: { phone: [isEmail ? "Tidak ada akun dengan email ini." : "Tidak ada akun dengan nomor HP ini."] } };
   }
   if (target.id === admin.id) {
     return { message: "Untuk akun Anda sendiri, pakai menu Ganti kata sandi (setelah masuk)." };
@@ -48,6 +52,8 @@ export async function createResetLink(_prev: ResetLinkState, formData: FormData)
     ok: true,
     url,
     waUrl: resetWhatsappUrl(target.phone, target.name, url),
+    // Email hanya bila akun memang mencantumkan email; dikirim dari aplikasi email admin (gratis).
+    mailUrl: target.email ? resetEmailUrl(target.email, target.name, url) : undefined,
     who: `${target.name} (${ROLE_TEXT[target.role]}, ${formatPhone(target.phone)})`,
     message: `Tautan dibuat, berlaku ${RESET_HOURS} jam dan sekali pakai.`,
   };
