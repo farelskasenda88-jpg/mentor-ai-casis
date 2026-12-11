@@ -89,6 +89,8 @@ services:
       APP_URL: ${APP_URL:?isi APP_URL}
       UJI_COBA: ${UJI_COBA:-}
       ADMIN_WHATSAPP: ${ADMIN_WHATSAPP:-} # tombol "Hubungi admin lewat WhatsApp"
+      RESEND_API_KEY: ${RESEND_API_KEY:-} # email lupa sandi otomatis (opsional)
+      EMAIL_FROM: ${EMAIL_FROM:-} # mis. "Mentor AI Rumah Binlat <noreply@mentoraicasis.com>"
       UPLOAD_DIR: /app/uploads # PDF materi & gambar soal
     volumes:
       - uploads:/app/uploads

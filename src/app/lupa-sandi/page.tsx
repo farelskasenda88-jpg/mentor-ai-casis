@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { adminWhatsapp } from "@/lib/atur-sandi";
+import { emailEnabled } from "@/lib/email";
+import { EmailResetForm } from "@/app/sandi-forms";
 import { Card, Logo } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Lupa kata sandi" };
@@ -15,6 +17,7 @@ export default async function LupaSandiPage() {
   // jadi halaman ini tidak boleh dibuat statis.
   await connection();
   const wa = adminWhatsapp();
+  const email = emailEnabled();
   return (
     // Latar putih dan aksen warna Rumah Binlat, sama dengan halaman masuk.
     <div className="min-h-dvh bg-white text-rb-black">
@@ -26,12 +29,19 @@ export default async function LupaSandiPage() {
           </div>
           <h1 className="text-2xl font-extrabold">Lupa kata sandi?</h1>
         </div>
+        {email && (
+          <Card className="flex flex-col gap-3 text-sm leading-relaxed text-ink">
+            <h2 className="text-base font-bold">Cara cepat: lewat email</h2>
+            <p>Tautan untuk membuat kata sandi baru dikirim otomatis ke email akun Anda.</p>
+            <EmailResetForm />
+          </Card>
+        )}
         <Card className="flex flex-col gap-3 text-sm leading-relaxed text-ink">
+          {email && <h2 className="text-base font-bold">Tidak punya email di akun? Lewat WhatsApp admin</h2>}
           <ol className="flex list-decimal flex-col gap-2 pl-5">
             <li>Hubungi admin Rumah Binlat lewat WhatsApp dari nomor HP yang terdaftar di akun Anda.</li>
             <li>
-              Admin mengirimkan <strong>tautan atur ulang kata sandi</strong> ke WhatsApp Anda, atau ke email Anda
-              bila email dicantumkan saat mendaftar.
+              Admin mengirimkan <strong>tautan atur ulang kata sandi</strong> ke WhatsApp Anda.
             </li>
             <li>Buka tautan itu dan buat kata sandi baru. Tautan berlaku 24 jam dan hanya bisa dipakai sekali.</li>
           </ol>
