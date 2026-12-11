@@ -12,7 +12,8 @@ import { removeAssessmentQuestion, toggleAssessment } from "@/app/actions/kuis";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
 import { AddQuestionsForm, AssessmentSettingsForm, KecermatanSettingsForm, PsikoLevelForm, ThresholdForm } from "../../tangan-forms";
-import { KC_ASPECTS, asKcConfig, kcJenisLabel } from "@/lib/kecermatan";
+import { KC_ASPECTS, asKcConfig, kcJenisLabel, kcTotalItems, makeColumn, type KcConfig } from "@/lib/kecermatan";
+import { KcChar } from "@/components/kc-char";
 import { asPsikoLevel, evaluatePsikogram, type PsikoResult } from "@/lib/psikogram";
 
 export const metadata: Metadata = { title: "Kuis" };
@@ -99,7 +100,7 @@ export default async function KuisDetail({
           <h1 className="text-2xl font-extrabold">{a.title}</h1>
           <span className="text-sm text-muted">
             {kc
-              ? `Tes kecermatan · ${kcJenisLabel(kc)} · ${kc.kolom} kolom × ${kc.butir} soal · ${kc.detik} detik/kolom`
+              ? `Tes kecermatan · ${kcJenisLabel(kc)} · ${kc.kolom} kolom · ${kcTotalItems(kc)} soal · ${kc.detik} detik/kolom`
               : `${KIND_TEXT[a.kind]} · ${SUBJECT_LABEL[a.subject]} · ${a.questions.length} soal · ${a.durationMinutes} menit`}{" "}
             ·{" "}
             {a.maxAttempts === 0 ? "boleh diulang" : `maks. ${a.maxAttempts}x`} ·{" "}
@@ -220,7 +221,7 @@ export default async function KuisDetail({
           {kc && (
             <Card className="flex flex-col gap-3">
               <h2 className="font-bold">Soal kecermatan</h2>
-              <KecermatanSettingsForm assessmentId={a.id} value={kc} locked={attempts.length > 0 || !!kc.paket} />
+              <KecermatanSettingsForm assessmentId={a.id} value={kc} locked={attempts.length > 0} />
             </Card>
           )}
           {!kc && (
@@ -250,6 +251,8 @@ export default async function KuisDetail({
         </div>
       </div>
 
+      {kc && <SoalKecermatan id={a.id} kc={kc} />}
+
       {!kc && (
       <Card className="flex flex-col gap-3">
         <h2 className="font-bold">Soal di {KIND_TEXT[a.kind].toLowerCase()} ini · {a.questions.length}</h2>
@@ -274,5 +277,58 @@ export default async function KuisDetail({
       </Card>
       )}
     </AppShell>
+  );
+}
+
+/** Daftar soal kecermatan: soal tetap ditampilkan semua, soal otomatis ditampilkan satu contoh. */
+function SoalKecermatan({ id, kc }: { id: string; kc: KcConfig }) {
+  const columns = kc.paket ?? [makeColumn(20261212, kc, 0)];
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold">
+          {kc.paket ? `Soal kecermatan · ${kc.kolom} kolom · ${kcTotalItems(kc)} soal` : "Contoh soal (kolom 1)"}
+        </h2>
+        <a href={`/admin/kuis/${id}/soal-kecermatan.xlsx`} className="text-sm font-semibold text-brand-600 underline">
+          {kc.paket ? "Unduh soal (Excel)" : "Unduh satu set soal acak (Excel)"}
+        </a>
+      </div>
+      {!kc.paket && (
+        <p className="text-sm text-muted">
+          Soal dibuat otomatis dan berbeda untuk tiap siswa. Set acak yang diunduh bisa dicetak, atau diubah lalu diunggah
+          sebagai soal tetap (Sumber soal: Soal sendiri dari file Excel).
+        </p>
+      )}
+      <div className="flex flex-col gap-2">
+        {columns.map((c, k) => (
+          <details key={k} open={k === 0} className="rounded-xl border border-line">
+            <summary className="cursor-pointer px-3 py-2 text-sm font-bold">
+              Kolom {k + 1} · {c.items.length} soal
+            </summary>
+            <div className="flex flex-col gap-2 px-3 pb-3">
+              <div className="grid grid-cols-5 border-2 border-rb-black text-center">
+                {c.key.map((ch, i) => (
+                  <span key={i} className="flex flex-col items-center border-r border-rb-black py-1 last:border-r-0">
+                    <KcChar value={ch} size={ch.length > 1 && !ch.startsWith("s:") ? 13 : 22} />
+                    <span className="w-full bg-rb-yellow text-xs font-bold">{"ABCDE"[i]}</span>
+                  </span>
+                ))}
+              </div>
+              <ol className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                {c.items.map((it, i) => (
+                  <li key={i} className="flex items-center gap-1">
+                    <span className="w-6 text-right text-xs text-muted">{i + 1}.</span>
+                    {it.shown.map((ch, j) => (
+                      <KcChar key={j} value={ch} size={16} />
+                    ))}
+                    <strong className="ml-1 text-rb-blue">{it.answer}</strong>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        ))}
+      </div>
+    </Card>
   );
 }
