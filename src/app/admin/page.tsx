@@ -87,6 +87,9 @@ export default async function AdminPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-extrabold">{isSuper ? "Panel Super Admin" : "Panel admin"}</h1>
         <nav className="flex flex-wrap gap-2 text-sm font-semibold">
+          <Link href="/admin/siswa" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
+            Daftar siswa
+          </Link>
           <Link href="/pelatih/jadwal" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
             Kalender mengajar
           </Link>
