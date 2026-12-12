@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { accessUntil, buildSchedule, type Level, type ScheduledSession } from "./jadwal";
+import { teachingSessions } from "./kalender";
 
 /** Tanggal mulai efektif: kelas angkatan memakai tanggal kelas, kelas mandiri memakai tanggal siswa. */
 export function effectiveStart(e: {
@@ -87,5 +88,51 @@ export async function loadEnrollmentSchedule(enrollmentId: string, studentId?: s
     lastDay: computeAccessUntil(start, e.package?.durationMonths),
     sessions,
     missing,
+  };
+}
+
+/**
+ * Kalender mengajar: pertemuan semua siswa di kelas yang dipegang guru (admin: semua kelas aktif).
+ * Dihitung dari jadwal tiap siswa, jadi otomatis ikut berubah bila admin mengubah jam kelas/silabus.
+ */
+export async function loadTeachingSchedule(user: { id: string; role: string }) {
+  const coach = user.role === "PELATIH";
+  const classes = await db.classGroup.findMany({
+    where: { active: true, ...(coach ? { coaches: { some: { id: user.id } } } : {}) },
+    orderBy: { name: "asc" },
+    include: {
+      slots: true,
+      enrollments: {
+        where: { student: { status: "AKTIF" } },
+        include: { package: { select: { durationMonths: true, intensive: true } } },
+      },
+    },
+  });
+  const syllabus = new Map<string, Awaited<ReturnType<typeof loadSyllabus>>>();
+  const perStudent: { classId: string; className: string; level: string; sessions: ScheduledSession[] }[] = [];
+  for (const c of classes) {
+    if (!syllabus.has(c.programId)) syllabus.set(c.programId, await loadSyllabus(c.programId));
+    for (const e of c.enrollments) {
+      const start = effectiveStart({ startDate: e.startDate, classGroup: c });
+      if (!start || !e.package) continue;
+      perStudent.push({
+        classId: c.id,
+        className: c.name,
+        level: e.level,
+        sessions: buildSchedule({
+          startDate: start,
+          durationMonths: e.package.durationMonths,
+          level: e.level,
+          items: syllabus.get(c.programId)!,
+          slots: c.slots,
+          pace: e.package.intensive ? 2 : 1,
+          joinedAt: null,
+        }),
+      });
+    }
+  }
+  return {
+    classes: classes.map((c) => ({ id: c.id, name: c.name, students: c.enrollments.length })),
+    sessions: teachingSessions(perStudent),
   };
 }

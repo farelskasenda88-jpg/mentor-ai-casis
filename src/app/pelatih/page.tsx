@@ -43,9 +43,14 @@ export default async function PelatihPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-extrabold">Kelas saya</h1>
         {classes.length > 0 && (
-          <Link href="/admin/peringkat" className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold hover:border-brand-600">
-            Peringkat siswa
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/pelatih/jadwal" className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold hover:border-brand-600">
+              Kalender mengajar
+            </Link>
+            <Link href="/admin/peringkat" className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold hover:border-brand-600">
+              Peringkat siswa
+            </Link>
+          </div>
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
