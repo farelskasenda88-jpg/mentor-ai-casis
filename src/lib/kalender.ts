@@ -120,6 +120,9 @@ export function buildIcs(input: {
   uidPrefix: string;
   appUrl: string;
   now?: Date;
+  calName?: string;
+  /** Halaman yang ditautkan di keterangan acara; kosong = halaman materi pertemuan itu. */
+  linkPath?: string;
 }): string {
   const stamp = (input.now ?? new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lines: string[] = [
@@ -128,7 +131,7 @@ export function buildIcs(input: {
     "PRODID:-//PT Rumah Binlat Indonesia//Mentor AI//ID",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:Jadwal Mentor AI",
+    `X-WR-CALNAME:${input.calName ?? "Jadwal Mentor AI"}`,
     "X-WR-TIMEZONE:Asia/Makassar",
     "X-WR-CALDESC:Jadwal belajar Rumah Binlat (diperbarui otomatis)",
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
@@ -149,7 +152,7 @@ export function buildIcs(input: {
       s.subtopic,
       s.emphasis ? `Penekanan: ${s.emphasis}` : null,
       s.phase === "MATRIKULASI" ? "Matrikulasi: kejar materi yang terlewat (tanpa jam tetap)." : null,
-      `Buka di Mentor AI: ${input.appUrl}/siswa/materi/${encodeURIComponent(s.key)}`,
+      `Buka di Mentor AI: ${input.appUrl}${input.linkPath ?? `/siswa/materi/${encodeURIComponent(s.key)}`}`,
     ].filter(Boolean);
     lines.push(`DESCRIPTION:${icsText(desc.join("\n"))}`);
     if (s.room) lines.push(`LOCATION:${icsText(s.room)}`);
@@ -171,4 +174,72 @@ export function calendarUrls(appUrl: string, token: string) {
     webcal,
     google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`,
   };
+}
+
+// ---------- kalender mengajar (guru) ----------
+
+/**
+ * Satu pertemuan yang diajar guru: gabungan pertemuan semua siswa di kelas yang sama,
+ * di tanggal + jam + bidang + materi yang sama. Kelas mandiri bisa punya beberapa materi di jam yang sama
+ * (siswa mulai di tanggal berbeda), jadi tiap materi tampil sendiri dengan jumlah siswanya.
+ */
+export type TeachingSession = ScheduledSession & {
+  classId: string;
+  className: string;
+  students: number;
+  levels: string[];
+};
+
+export function teachingSessions(
+  perStudent: { classId: string; className: string; level: string; sessions: ScheduledSession[] }[],
+): TeachingSession[] {
+  const map = new Map<string, TeachingSession>();
+  for (const st of perStudent) {
+    for (const s of st.sessions) {
+      // Matrikulasi = belajar mandiri tanpa jam, bukan jam mengajar guru.
+      if (!s.date || s.phase === "MATRIKULASI") continue;
+      const k = [st.classId, dateKey(s.date), s.startTime, s.subject, s.itemId, s.part].join("|");
+      const cur = map.get(k);
+      if (cur) {
+        cur.students += 1;
+        if (!cur.levels.includes(st.level)) cur.levels.push(st.level);
+      } else {
+        map.set(k, {
+          ...s,
+          key: `${st.classId}-${s.key}`,
+          emphasis: null,
+          classId: st.classId,
+          className: st.className,
+          students: 1,
+          levels: [st.level],
+        });
+      }
+    }
+  }
+  return [...map.values()].sort(
+    (a, b) =>
+      a.date!.getTime() - b.date!.getTime() ||
+      (a.startTime ?? "99").localeCompare(b.startTime ?? "99") ||
+      a.className.localeCompare(b.className),
+  );
+}
+
+/** File ICS kalender mengajar: judul memuat nama kelas dan jumlah siswa, tanpa nama siswa. */
+export function buildTeachingIcs(input: { sessions: TeachingSession[]; appUrl: string; now?: Date }): string {
+  const far = new Date(Date.UTC(9999, 0, 1));
+  return buildIcs({
+    sessions: input.sessions.map((s) => ({
+      ...s,
+      topic: `${s.topic} · ${s.className}`,
+      subtopic: [s.subtopic, `${s.students} siswa${s.levels.length ? ` (tingkat ${s.levels.sort().join("/")})` : ""}`]
+        .filter(Boolean)
+        .join("\n"),
+    })),
+    lastDay: far,
+    uidPrefix: "guru",
+    appUrl: input.appUrl,
+    now: input.now,
+    calName: "Jadwal Mengajar Mentor AI",
+    linkPath: "/pelatih/jadwal",
+  });
 }

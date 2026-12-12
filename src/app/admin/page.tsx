@@ -90,6 +90,9 @@ export default async function AdminPage() {
           <Link href="/admin/siswa" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
             Daftar siswa
           </Link>
+          <Link href="/pelatih/jadwal" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
+            Kalender mengajar
+          </Link>
           <Link href="/admin/peringkat" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
             Peringkat siswa
           </Link>
