@@ -55,6 +55,10 @@ model User {
   lockedUntil  DateTime?
   lastLoginAt  DateTime?
 
+  // Tautan langganan kalender pribadi (Google Calendar / iPhone). Token acak, bisa direset siswa.
+  // Disimpan apa adanya (bukan hash) supaya tautannya bisa ditampilkan lagi; isinya hanya jadwal belajar.
+  calendarToken String? @unique
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
