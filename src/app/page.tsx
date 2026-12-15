@@ -9,7 +9,8 @@ import { formatDateId } from "@/lib/date";
 import { formatPhone } from "@/lib/phone";
 import { PERINTIS, PERINTIS_SISA_KURSI, formatRupiah } from "@/lib/paket";
 import { buildLandingGroups, MODE_INFO } from "@/lib/landing";
-import { TESTIMONI } from "@/lib/testimoni";
+import { GALERI_ALUMNI, TESTIMONI } from "@/lib/testimoni";
+import Image from "next/image";
 import { Logo } from "@/components/ui";
 import { LandingPaket } from "@/components/landing-paket";
 
@@ -113,7 +114,7 @@ export default async function Home() {
             <a href="#program" className="hover:text-rb-red">Program</a>
             <a href="#fitur" className="hover:text-rb-red">Fitur</a>
             <a href="#harga" className="hover:text-rb-red">Paket &amp; Harga</a>
-            <a href="#cara-daftar" className="hover:text-rb-red">Cara Daftar</a>
+            <a href="#alumni" className="hover:text-rb-red">Alumni</a>
             <a href="#tanya-jawab" className="hover:text-rb-red">Tanya Jawab</a>
           </nav>
           <div className="ml-auto flex gap-2 lg:ml-0">
@@ -370,28 +371,58 @@ export default async function Home() {
             <div aria-hidden="true" className="absolute -right-8 -top-5 h-16 w-40 -skew-y-6 bg-rb-red" />
             <b className="block text-5xl font-extrabold leading-none text-rb-yellow">2013</b>
             <p className="mt-2 opacity-85">Tahun berdiri Rumah Binlat di Manado</p>
-            <b className="mt-6 block text-3xl font-extrabold text-rb-yellow">Polri · TNI · CPNS</b>
-            <p className="mt-2 opacity-85">Program bimbingan Rumah Binlat</p>
+            <b className="mt-6 block text-3xl font-extrabold text-rb-yellow">1.000+ alumni</b>
+            <p className="mt-2 opacity-85">#SIRUBI dari program Polri, TNI, Akpol/Akmil, dan Kedinasan</p>
           </div>
         </div>
       </section>
 
-      {/* Testimoni alumni (tampil bila sudah diisi) */}
-      {TESTIMONI.length > 0 && (
-        <section className="py-12 sm:py-16">
+      {/* Alumni: galeri poster kelulusan + testimoni tertulis (bila sudah diisi) */}
+      {(GALERI_ALUMNI.length > 0 || TESTIMONI.length > 0) && (
+        <section id="alumni" className="scroll-mt-16 py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-5">
-            <SecHead kicker="KATA ALUMNI" title="Mereka sudah membuktikan" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {TESTIMONI.map((t) => (
-                <figure key={t.nama} className="rounded-2xl border-2 border-rb-black bg-white p-5">
-                  <blockquote className="text-sm text-[#333]">“{t.kutipan}”</blockquote>
-                  <figcaption className="mt-4 border-t border-[#eee] pt-3">
-                    <b className="block">{t.nama}</b>
-                    <span className="text-xs font-bold text-rb-red">{t.keterangan}</span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+            <SecHead
+              kicker="ALUMNI #SIRUBI"
+              title="Mereka sudah membuktikan"
+              sub="Lebih dari 1.000 alumni Rumah Binlat sejak 2013. Sebagian alumni yang lulus seleksi tahun 2023:"
+            />
+            {GALERI_ALUMNI.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+                {GALERI_ALUMNI.map((g) => (
+                  <Image
+                    key={g.src}
+                    src={g.src}
+                    alt={g.alt}
+                    width={280}
+                    height={351}
+                    className="h-auto w-full rounded-xl border-2 border-rb-black"
+                  />
+                ))}
+              </div>
+            )}
+            {TESTIMONI.length > 0 && (
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {TESTIMONI.map((t) => (
+                  <figure key={t.nama} className="rounded-2xl border-2 border-rb-black bg-white p-5">
+                    <blockquote className="text-sm text-[#333]">“{t.kutipan}”</blockquote>
+                    <figcaption className="mt-4 border-t border-[#eee] pt-3">
+                      <b className="block">{t.nama}</b>
+                      <span className="text-xs font-bold text-rb-red">{t.keterangan}</span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+            <p className="mt-5 text-center text-sm">
+              <a
+                href="https://www.instagram.com/rumahbinlat/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-rb-blue underline"
+              >
+                Lihat testimoni lainnya di Instagram @rumahbinlat
+              </a>
+            </p>
           </div>
         </section>
       )}
@@ -436,7 +467,9 @@ export default async function Home() {
         <div className="mx-auto grid max-w-6xl gap-6 px-5 sm:grid-cols-3">
           <div>
             <b className="mb-1.5 block text-white">Mentor AI · Rumah Binlat</b>
-            PT Rumah Binlat Indonesia, Manado.
+            PT Rumah Binlat Indonesia
+            <br />
+            Ruko Kawasan Lion Square Blok A No. 25, Sario Tumpaan, Manado
             <br />
             <a href="https://www.instagram.com/rumahbinlat/" target="_blank" rel="noopener noreferrer" className="hover:text-white">
               Instagram @rumahbinlat
