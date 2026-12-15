@@ -49,7 +49,7 @@ export default async function DaftarSiswaPage({
 
       {sp.dihapus && <Notice tone="ok">Akun siswa dan seluruh datanya sudah dihapus permanen.</Notice>}
 
-      <Card className="flex flex-col gap-3">
+      <Card tone="isi" className="flex flex-col gap-3">
         <form className="flex flex-wrap gap-2">
           {sp.program && <input type="hidden" name="program" value={sp.program} />}
           {sp.status && <input type="hidden" name="status" value={sp.status} />}
@@ -83,7 +83,7 @@ export default async function DaftarSiswaPage({
         </div>
       </Card>
 
-      <Card>
+      <Card tone="daftar">
         {students.length === 0 ? (
           <p className="text-sm text-muted">Tidak ada siswa yang cocok.</p>
         ) : (

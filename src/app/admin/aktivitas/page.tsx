@@ -59,7 +59,7 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
             </Link>
           ))}
       </nav>
-      <Card>
+      <Card tone="riwayat">
         <AktivitasList rows={rows} />
       </Card>
       {pages > 1 && (

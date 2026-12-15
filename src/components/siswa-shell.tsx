@@ -9,7 +9,19 @@ export const KIND_LABEL = { MATERI: "Materi", TRYOUT: "Try out", PEMBAHASAN: "Pe
 
 type Tab = "beranda" | "jadwal" | "materi" | "nilai" | "akun";
 
-const TABS: { id: Tab; href: string; label: string; icon: ReactNode }[] = [
+/**
+ * Tiap menu punya kotak warna sendiri (warna Rumah Binlat) supaya siswa mudah
+ * mengenali menu. Warna yang sama dipakai di kartu "Mulai dari sini" di beranda.
+ */
+export const TAB_COLOR = {
+  beranda: { ring: "ring-rb-red", box: "bg-rb-red text-white", soft: "bg-[#fdecec]", text: "text-rb-red" },
+  jadwal: { ring: "ring-rb-blue", box: "bg-rb-blue text-white", soft: "bg-brand-50", text: "text-rb-blue" },
+  materi: { ring: "ring-rb-yellow", box: "bg-rb-yellow text-rb-black", soft: "bg-warn-50", text: "text-[#8a5a00]" },
+  nilai: { ring: "ring-ok-700", box: "bg-ok-700 text-white", soft: "bg-ok-50", text: "text-ok-700" },
+  akun: { ring: "ring-rb-black", box: "bg-rb-black text-white", soft: "bg-[#eeeeee]", text: "text-rb-black" },
+} as const;
+
+export const TABS: { id: Tab; href: string; label: string; icon: ReactNode }[] = [
   {
     id: "beranda",
     href: "/siswa",
@@ -101,24 +113,31 @@ export function SiswaShell({
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-surface">
       {header}
-      <main className="flex grow flex-col gap-3.5 px-4 pt-4 pb-28">{children}</main>
+      <main className="flex grow flex-col gap-3.5 px-4 pt-4 pb-32">{children}</main>
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(11,26,51,0.06)]"
       >
-        <div className="mx-auto grid h-[72px] max-w-xl grid-cols-5">
+        <div className="mx-auto grid max-w-xl grid-cols-5 gap-1 px-1.5 pt-2 pb-2">
           {TABS.map((t) => {
             const on = t.id === active;
+            const c = TAB_COLOR[t.id];
             return (
               <Link
                 key={t.id}
                 href={t.href}
                 aria-current={on ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 text-[11px] ${
-                  on ? "font-extrabold text-brand-600" : "font-semibold text-muted"
+                className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] leading-tight ${
+                  on ? `${c.soft} font-extrabold ${c.text}` : "font-semibold text-ink"
                 }`}
               >
-                <Icon>{t.icon}</Icon>
+                <span
+                  className={`flex size-10 items-center justify-center rounded-xl ${c.box} ${
+                    on ? `ring-2 ring-offset-2 ${c.ring}` : ""
+                  }`}
+                >
+                  <Icon>{t.icon}</Icon>
+                </span>
                 {t.label}
               </Link>
             );

@@ -8,7 +8,7 @@ import { SUBJECT_LABEL } from "@/lib/jadwal";
 import { KIND_TEXT, itemOptions } from "@/lib/staf-db";
 import { AppShell } from "@/components/app-shell";
 import { ProgramNav } from "@/components/program-nav";
-import { Card, Notice } from "@/components/ui";
+import { Card, Notice, toneCls } from "@/components/ui";
 import { AssessmentForm } from "../../../tangan-forms";
 
 export const metadata: Metadata = { title: "Kuis & try out" };
@@ -46,7 +46,7 @@ export default async function KuisAdminPage({ params }: { params: Promise<{ slug
             pertemuan terakhir materi itu (WITA), sampai masa paketnya berakhir. Nilai dihitung otomatis saat siswa
             mengumpulkan atau saat waktu habis.
           </Notice>
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
+          <div className={`flex flex-col overflow-hidden rounded-2xl border border-line bg-white ${toneCls("daftar")}`}>
             <h2 className="px-4 pt-4 pb-2 font-bold">Daftar kuis & try out · {list.length}</h2>
             {list.length === 0 ? (
               <p className="px-4 pb-4 text-sm text-muted">Belum ada. Buat di samping (isi bank soal dulu).</p>
@@ -75,7 +75,7 @@ export default async function KuisAdminPage({ params }: { params: Promise<{ slug
             )}
           </div>
         </div>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Buat kuis / try out</h2>
           <AssessmentForm
             programId={program.id}
