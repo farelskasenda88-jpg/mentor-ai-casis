@@ -9,15 +9,17 @@ export type CurrentUser = {
   name: string;
   role: Role;
   status: "AKTIF" | "MENUNGGU_PERSETUJUAN_WALI" | "NONAKTIF";
+  /** Akun dibuat admin dengan sandi awal: harus ganti sandi dulu sebelum memakai aplikasi. */
+  mustChangePassword: boolean;
 };
 
 /** Pengguna yang sedang login (dibaca sekali per permintaan). */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await readSession();
   if (!session) return null;
-  const { id, name, role, status } = session.user;
+  const { id, name, role, status, mustChangePassword } = session.user;
   if (status === "NONAKTIF") return null;
-  return { id, name, role, status };
+  return { id, name, role, status, mustChangePassword };
 });
 
 /** Halaman awal untuk tiap peran. */
@@ -50,6 +52,19 @@ export function isAdminRole(role: Role): boolean {
  * requireRole("SUPERADMIN") hanya untuk pemilik (mis. mengelola akun admin).
  */
 export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
+  const user = await requireRoleAllowingInitialPassword(...roles);
+  if (user.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
+  return user;
+}
+
+/** Halaman ganti sandi yang wajib dibuka bila akun masih memakai sandi awal dari admin. */
+export const CHANGE_PASSWORD_PATH = "/akun/sandi?wajib=1";
+
+/**
+ * Sama seperti requireRole, tetapi TIDAK memaksa ganti sandi awal.
+ * Hanya untuk halaman & aksi ganti sandi itu sendiri (kalau tidak, terjadi putaran pengalihan).
+ */
+export async function requireRoleAllowingInitialPassword(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/masuk");
   const allowed = roles.includes(user.role) || (user.role === "SUPERADMIN" && roles.includes("ADMIN"));

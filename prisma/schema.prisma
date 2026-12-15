@@ -50,6 +50,8 @@ model User {
   role         Role
   status       AccountStatus @default(AKTIF)
   birthDate    DateTime?     @db.Date // wajib untuk siswa
+  // Akun dibuat admin dengan sandi awal: wajib ganti sandi saat pertama masuk.
+  mustChangePassword Boolean @default(false)
 
   failedLogins Int       @default(0)
   lockedUntil  DateTime?

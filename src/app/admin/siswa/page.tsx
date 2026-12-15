@@ -7,6 +7,8 @@ import { STUDENT_STATUS_LABEL, loadStudents } from "@/lib/daftar-siswa-db";
 import { AppShell } from "@/components/app-shell";
 import { Card, Notice } from "@/components/ui";
 import { StudentRow } from "./student-row";
+import { TambahSiswa } from "./tambah-siswa";
+import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Daftar siswa" };
 
@@ -21,6 +23,11 @@ export default async function DaftarSiswaPage({
   const user = await requireRole("ADMIN");
   const sp = await searchParams;
   const { students, programs } = await loadStudents(sp);
+  // Semua program, termasuk yang pendaftarannya masih ditutup (mis. program kerja sama sekolah/dinas).
+  const openPrograms = (
+    await db.program.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, active: true } })
+  ).map((p) => ({ id: p.id, name: p.active ? p.name : `${p.name} (pendaftaran ditutup)` }));
+  const appUrl = (process.env.APP_URL ?? "https://mentoraicasis.com").replace(/\/$/, "");
 
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
@@ -48,6 +55,15 @@ export default async function DaftarSiswaPage({
       </p>
 
       {sp.dihapus && <Notice tone="ok">Akun siswa dan seluruh datanya sudah dihapus permanen.</Notice>}
+
+      <Card tone="isi" className="flex flex-col gap-3">
+        <h2 className="font-bold">Tambah siswa</h2>
+        <p className="text-sm text-muted">
+          Untuk siswa tatap muka atau kerja sama sekolah/dinas. Sistem membuat sandi awal; siswa wajib menggantinya saat
+          pertama masuk. Paket, kelas, dan tanggal mulai tetap diatur di halaman program.
+        </p>
+        <TambahSiswa programs={openPrograms} appUrl={appUrl} />
+      </Card>
 
       <Card tone="isi" className="flex flex-col gap-3">
         <form className="flex flex-wrap gap-2">

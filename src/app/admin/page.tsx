@@ -12,6 +12,7 @@ import { ONLINE_MINUTES, onlineUsers, workingNow } from "@/lib/dasbor-db";
 import { AppShell } from "@/components/app-shell";
 import { AktivitasList } from "@/components/aktivitas-list";
 import { Card, KPI_COLOR, toneCls } from "@/components/ui";
+import { ProgramBaruForm } from "./program-baru";
 import { ManualConsentForm, StaffForm, StaffRow } from "./forms";
 import { ResetLinkForm } from "@/app/sandi-forms";
 
@@ -215,6 +216,7 @@ export default async function AdminPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
           <h2 className="font-bold">Program</h2>
           <span className="text-xs text-muted">Klik nama program untuk mengatur paket, harga, kelas, jadwal, dan silabus</span>
+          <ProgramBaruForm />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">

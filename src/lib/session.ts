@@ -40,7 +40,7 @@ export async function readSession() {
     where: { tokenHash: hashToken(token) },
     include: {
       user: {
-        select: { id: true, name: true, role: true, status: true, phone: true },
+        select: { id: true, name: true, role: true, status: true, phone: true, mustChangePassword: true },
       },
     },
   });

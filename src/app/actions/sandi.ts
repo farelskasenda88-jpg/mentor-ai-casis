@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { requireRole, requireRoleAllowingInitialPassword } from "@/lib/auth";
 import { logActivity } from "@/lib/aktivitas";
 import { canManageStaff } from "@/lib/peran";
 import { BCRYPT_COST } from "@/lib/password";
@@ -136,7 +136,7 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
   if (claimed.count !== 1) return { message: "Tautan sudah dipakai. Minta tautan baru ke admin." };
   await db.user.update({
     where: { id: reset.userId },
-    data: { passwordHash, failedLogins: 0, lockedUntil: null },
+    data: { passwordHash, failedLogins: 0, lockedUntil: null, mustChangePassword: false },
   });
   await deleteAllSessionsFor(reset.userId);
   redirect("/masuk?sandi=baru");
@@ -149,7 +149,7 @@ const ChangeSchema = NewPasswordSchema.extend({ current: z.string().min(1, { err
 
 /** Pengguna yang sudah masuk mengganti sandinya sendiri. Perangkat lain ikut dikeluarkan. */
 export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireRole("SISWA", "WALI", "PELATIH", "ADMIN");
+  const user = await requireRoleAllowingInitialPassword("SISWA", "WALI", "PELATIH", "ADMIN");
   const parsed = ChangeSchema.safeParse({
     current: formData.get("current"),
     password: formData.get("password"),
@@ -165,7 +165,7 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   }
   await db.user.update({
     where: { id: user.id },
-    data: { passwordHash: await bcrypt.hash(parsed.data.password, BCRYPT_COST) },
+    data: { passwordHash: await bcrypt.hash(parsed.data.password, BCRYPT_COST), mustChangePassword: false },
   });
   await db.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { expiresAt: new Date() } });
   await deleteAllSessionsFor(user.id);
