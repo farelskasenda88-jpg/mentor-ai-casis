@@ -97,7 +97,7 @@ export default async function KelasPage({
         </p>
       </div>
 
-      <Card className="flex flex-col gap-3">
+      <Card tone="daftar" className="flex flex-col gap-3">
         <h2 className="font-bold">Guru kelas ini</h2>
         <p className="text-xs text-muted">
           Guru yang dicentang bisa melihat nilai siswa kelas ini, mengisi nilai jasmani, menilai essay, dan mengunggah
@@ -132,7 +132,7 @@ export default async function KelasPage({
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="flex flex-col gap-3 md:col-span-2">
+        <Card tone="daftar" className="flex flex-col gap-3 md:col-span-2">
           <h2 className="font-bold">Slot mingguan · {cls.slots.length} blok</h2>
           {cls.slots.length === 0 ? (
             <p className="text-sm text-muted">Belum ada slot. Tanpa slot, jadwal tidak bisa disusun.</p>
@@ -154,13 +154,13 @@ export default async function KelasPage({
             </ul>
           )}
         </Card>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Tambah slot</h2>
           <SlotForm classGroupId={cls.id} />
         </Card>
       </div>
 
-      <Card className="flex flex-col gap-3">
+      <Card tone="langsung" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="font-bold">Pratinjau jadwal otomatis</h2>
           <p className="text-sm text-muted">
