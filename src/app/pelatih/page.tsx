@@ -48,6 +48,9 @@ export default async function PelatihPage() {
             <Link href="/pengumuman" className="rounded-xl border-2 border-rb-red bg-white px-3 py-2 text-sm font-semibold text-rb-red hover:bg-danger-50">
               Pengumuman
             </Link>
+            <Link href="/pelatih/jadwal" className="rounded-xl border-2 border-ok-700 bg-white px-3 py-2 text-sm font-semibold text-ok-700 hover:bg-ok-50">
+              Kalender mengajar
+            </Link>
             <Link href="/admin/peringkat" className="rounded-xl border-2 border-grape-600 bg-white px-3 py-2 text-sm font-semibold text-grape-600 hover:bg-grape-50">
               Peringkat siswa
             </Link>

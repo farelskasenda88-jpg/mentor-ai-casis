@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseDateOnly } from "./date";
 import type { ScheduledSession } from "./jadwal";
-import { buildIcs, calendarUrls, foldLine, icsText, monthGrid, sessionsByDate, weekDates, witaToIcsUtc } from "./kalender";
+import { buildIcs, buildTeachingIcs, calendarUrls, teachingSessions, foldLine, icsText, monthGrid, sessionsByDate, weekDates, witaToIcsUtc } from "./kalender";
 
 const d = (s: string) => parseDateOnly(s)!;
 
@@ -84,4 +84,20 @@ test("alamat langganan Google dan iPhone", () => {
   assert.equal(u.https, "https://mentoraicasis.com/kalender/abc.ics");
   assert.equal(u.webcal, "webcal://mentoraicasis.com/kalender/abc.ics");
   assert.ok(u.google.startsWith("https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2F"));
+});
+
+test("kalender mengajar: siswa di jam & materi yang sama digabung, matrikulasi dilewati", () => {
+  const list = teachingSessions([
+    { classId: "k1", className: "Angkatan 1", level: "A", sessions: [sesi({}), sesi({ key: "m", phase: "MATRIKULASI" })] },
+    { classId: "k1", className: "Angkatan 1", level: "B", sessions: [sesi({})] },
+    { classId: "k1", className: "Angkatan 1", level: "C", sessions: [sesi({ itemId: "item2", key: "item2:1" })] },
+  ]);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].students + list[1].students, 3);
+  const merged = list.find((x) => x.students === 2)!;
+  assert.deepEqual(merged.levels, ["A", "B"]);
+  const ics = buildTeachingIcs({ sessions: list, appUrl: "https://mentoraicasis.com" });
+  assert.match(ics, /X-WR-CALNAME:Jadwal Mengajar Mentor AI/);
+  assert.match(ics, /SUMMARY:Akademik: Bahasa Indonesia · Angkatan 1/);
+  assert.match(ics, /2 siswa \(tingkat A\/B\)/);
 });
