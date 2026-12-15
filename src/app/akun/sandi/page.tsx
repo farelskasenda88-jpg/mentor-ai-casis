@@ -15,7 +15,7 @@ export default async function GantiSandiPage() {
         ← Kembali
       </Link>
       <h1 className="text-2xl font-extrabold">Ganti kata sandi</h1>
-      <Card>
+      <Card tone="isi">
         <ChangePasswordForm />
       </Card>
     </AppShell>

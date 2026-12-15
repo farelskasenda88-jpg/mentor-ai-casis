@@ -30,7 +30,7 @@ export default async function UbahSoalPage({ params }: { params: Promise<{ slug:
       <Link href={`/admin/program/${program.slug}/soal`} className="text-sm font-semibold text-brand-600 underline">
         ← Kembali ke bank soal
       </Link>
-      <Card className="flex flex-col gap-3">
+      <Card tone="isi" className="flex flex-col gap-3">
         <h1 className="text-lg font-bold">Ubah soal</h1>
         {q._count.assessments > 0 && (
           <Notice tone="info">

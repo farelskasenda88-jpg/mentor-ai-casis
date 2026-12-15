@@ -125,11 +125,21 @@ const TYPE_OPTIONS = [
 ] as const;
 
 /** Satu langkah bernomor di formulir soal, supaya guru pemula tahu urutannya. */
+// Tiap langkah berwarna beda (biru, kuning, merah, hijau, ungu) agar guru tahu sedang di langkah mana.
+const STEP_COLOR = [
+  { box: "border-l-rb-blue", num: "bg-rb-blue text-white" },
+  { box: "border-l-rb-yellow", num: "bg-rb-yellow text-rb-black" },
+  { box: "border-l-rb-red", num: "bg-rb-red text-white" },
+  { box: "border-l-ok-700", num: "bg-ok-700 text-white" },
+  { box: "border-l-grape-600", num: "bg-grape-600 text-white" },
+] as const;
+
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  const c = STEP_COLOR[(n - 1) % STEP_COLOR.length];
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
+    <section className={`flex flex-col gap-3 rounded-2xl border border-l-[6px] border-line bg-white p-4 ${c.box}`}>
       <h3 className="flex items-center gap-2 font-extrabold">
-        <span className="flex size-7 items-center justify-center rounded-full bg-brand-600 text-sm text-white">{n}</span>
+        <span className={`flex size-7 items-center justify-center rounded-full text-sm ${c.num}`}>{n}</span>
         {title}
       </h3>
       {children}

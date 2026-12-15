@@ -9,7 +9,7 @@ import { SUBJECTS, SUBJECT_LABEL, type Subject } from "@/lib/jadwal";
 import { asOptions } from "@/lib/kuis-db";
 import { AppShell } from "@/components/app-shell";
 import { ProgramNav } from "@/components/program-nav";
-import { Card, Notice } from "@/components/ui";
+import { Card, Notice, toneCls } from "@/components/ui";
 import { QuestionBulkForm, QuestionImportForm, QuestionManualForm } from "../../../tangan-forms";
 
 export const metadata: Metadata = { title: "Bank soal" };
@@ -78,7 +78,7 @@ export default async function BankSoalPage({
       <ProgramNav slug={program.slug} name={program.name} active="soal" isAdmin={isAdminRole(user.role)} />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white md:col-span-2">
+        <div className={`flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white md:col-span-2 ${toneCls("daftar")}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
             <h2 className="font-bold">Isi bank soal</h2>
             <span className="text-xs text-muted">Klik kategori untuk melihat soalnya</span>
@@ -117,7 +117,7 @@ export default async function BankSoalPage({
             </div>
           )}
         </div>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Impor soal</h2>
           <a
             href="/admin/template-bank-soal.xlsx"
@@ -134,7 +134,7 @@ export default async function BankSoalPage({
         </Card>
       </div>
 
-      <details id="tambah-manual" className="rounded-2xl border border-line bg-white p-4">
+      <details id="tambah-manual" className={`rounded-2xl border border-line bg-white p-4 ${toneCls("isi")}`}>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
           <span className="font-bold">Tambah soal satu per satu (tanpa Excel)</span>
           <span className="text-xs text-muted">Klik untuk membuka formulir</span>
@@ -144,7 +144,7 @@ export default async function BankSoalPage({
         </div>
       </details>
 
-      <Card className="flex flex-col gap-3">
+      <Card tone="daftar" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-bold">
             Daftar soal · {total}

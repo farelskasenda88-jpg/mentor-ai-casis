@@ -11,7 +11,7 @@ import { formatScore } from "@/lib/penilaian";
 import { LEVEL_LABEL } from "@/lib/siswa";
 import { applyPlacement } from "@/app/actions/nilai";
 import { AppShell } from "@/components/app-shell";
-import { Card, Notice } from "@/components/ui";
+import { Card, Notice, toneCls } from "@/components/ui";
 import { EssayGradeForm, ManualScoreForm } from "../../tangan-forms";
 
 export const metadata: Metadata = { title: "Nilai siswa" };
@@ -78,7 +78,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="flex flex-col gap-2">
+        <Card tone="nilai" className="flex flex-col gap-2">
           <h2 className="font-bold">Usulan penempatan</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {placement.parts.map((p) => (
@@ -114,7 +114,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
             </p>
           )}
         </Card>
-        <Card className="flex flex-col gap-2">
+        <Card tone="penting" className="flex flex-col gap-2">
           <h2 className="font-bold">Titik lemah (dari semua kuis & try out)</h2>
           {recap.weak.length === 0 ? (
             <p className="text-sm text-muted">Belum cukup data (minimal 3 soal per kategori).</p>
@@ -140,7 +140,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
       </div>
 
       {manualItems.length > 0 && (
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Nilai tes di luar aplikasi (diisi guru)</h2>
           <p className="text-xs text-muted">Skala 0–100. Kosongkan lalu Simpan untuk menghapus nilai.</p>
           <ul className="flex flex-col divide-y divide-line">
@@ -165,7 +165,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
       )}
 
       {essays.length > 0 && (
-        <Card className="flex flex-col gap-3">
+        <Card tone="penting" className="flex flex-col gap-3">
           <h2 className="font-bold">Essay menunggu dinilai</h2>
           {essays.map((t) => {
             const ans = answersOf(t.answers);
@@ -189,7 +189,7 @@ export default async function NilaiSiswaStaf({ params }: { params: Promise<{ enr
         </Card>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div className={`overflow-hidden rounded-2xl border border-line bg-white ${toneCls("nilai")}`}>
         <h2 className="px-4 pt-4 pb-2 font-bold">Semua nilai</h2>
         {recap.rows.length === 0 ? (
           <p className="px-4 pb-4 text-sm text-muted">Belum ada nilai.</p>
