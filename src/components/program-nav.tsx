@@ -29,7 +29,7 @@ export function ProgramNav({
         ← {isAdmin ? "Panel admin" : "Kelas saya"}
       </Link>
       <h1 className="text-2xl font-extrabold">Program {name}</h1>
-      <nav aria-label="Menu program" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Menu program" className="flex flex-wrap gap-2">
         {TABS.filter((t) => isAdmin || !t.adminOnly).map((t) => {
           const on = t.id === active;
           return (

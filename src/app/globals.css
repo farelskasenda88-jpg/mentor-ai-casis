@@ -36,3 +36,17 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+
+/*
+ * Supaya tampilan di HP tidak melebar seperti desktop:
+ * isi kotak grid boleh menyempit (bawaan browser: selebar isinya, mis. pilihan
+ * paket yang panjang), dan kotak pilihan tidak lebih lebar dari layar.
+ */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+  select {
+    max-width: 100%;
+  }
+}
