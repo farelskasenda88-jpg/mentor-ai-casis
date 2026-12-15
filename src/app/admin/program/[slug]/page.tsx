@@ -7,18 +7,25 @@ import { dateKey, todayDate } from "@/lib/jadwal";
 import { DELIVERY_LABEL, currentPrice, formatRupiah } from "@/lib/paket";
 import { formatDateId } from "@/lib/date";
 import { SUBJECTS, SUBJECT_LABEL, monthLabel } from "@/lib/jadwal";
-import { togglePackage } from "@/app/actions/otak";
+import { togglePackage, toggleProgram } from "@/app/actions/otak";
 import { AppShell } from "@/components/app-shell";
 import { ProgramNav } from "@/components/program-nav";
-import { Card, toneCls } from "@/components/ui";
+import { Card, Notice, toneCls } from "@/components/ui";
 import { ClassForm, EnrollmentForm, PackageForm, SyllabusImportForm } from "../../otak-forms";
 
 export const metadata: Metadata = { title: "Program" };
 
 
-export default async function ProgramPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ProgramPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ baru?: string }>;
+}) {
   const user = await requireRole("ADMIN");
   const { slug } = await params;
+  const sp = await searchParams;
   const program = await db.program.findUnique({
     where: { slug },
     include: {
@@ -61,6 +68,23 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   return (
     <AppShell user={user} wide>
       <ProgramNav slug={program.slug} name={program.name} active="atur" isAdmin />
+
+      {sp.baru && (
+        <Notice tone="ok">
+          Program {program.name} sudah dibuat. Langkah berikutnya: tambah paket dan kelas di bawah, impor silabus bila ada,
+          lalu klik &quot;Buka pendaftaran&quot;. Siswa juga bisa ditambahkan admin lewat menu Daftar siswa.
+        </Notice>
+      )}
+      <form action={toggleProgram} className="flex flex-wrap items-center gap-3 text-sm">
+        <input type="hidden" name="id" value={program.id} />
+        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${program.active ? "bg-ok-50 text-ok-700" : "bg-danger-50 text-danger-600"}`}>
+          {program.active ? "Pendaftaran dibuka" : "Pendaftaran ditutup"}
+        </span>
+        <span className="text-muted">
+          {program.active ? "Program tampil di halaman daftar siswa." : "Program tidak tampil di halaman daftar; admin tetap bisa menambah siswa."}
+        </span>
+        <button className="font-semibold text-brand-600 underline">{program.active ? "Tutup pendaftaran" : "Buka pendaftaran"}</button>
+      </form>
 
       {/* ---------- Paket ---------- */}
       <div className="grid gap-4 md:grid-cols-3">

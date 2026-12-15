@@ -4,6 +4,7 @@
 // Semua hanya untuk ADMIN.
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
@@ -12,6 +13,7 @@ import { parseDateOnly } from "@/lib/date";
 import { DEFAULT_WEEKLY_SLOTS, MAX_LATE_DAYS, SUBJECTS, parseTime, todayDate } from "@/lib/jadwal";
 import { computeAccessUntil, effectiveStart } from "@/lib/jadwal-db";
 import { parseSyllabusCsv } from "@/lib/silabus";
+import { slugify } from "@/lib/siswa-baru";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const MAX_CSV_BYTES = 500_000;
@@ -370,4 +372,52 @@ export async function updateEnrollment(_prev: FormState, formData: FormData): Pr
       ? "Tersimpan. Kelas sudah berjalan: siswa ikut matrikulasi (materi yang terlewat dibuka bertahap, 2 minggu per bulan tertinggal)."
       : "Tersimpan. Jadwal siswa dihitung otomatis.",
   };
+}
+
+// ---------- Program ----------
+
+const ProgramSchema = z.object({
+  name: z.string().trim().min(3, { error: "Nama program minimal 3 huruf." }).max(60, { error: "Nama terlalu panjang." }),
+  description: z
+    .string()
+    .trim()
+    .max(200, { error: "Keterangan maksimal 200 huruf." })
+    .transform((v) => v || null),
+});
+
+/**
+ * Admin menambah program baru (mis. "Kelas Dinas Pendidikan 2027").
+ * Program baru dibuat TERTUTUP: belum muncul di halaman daftar sampai admin membukanya
+ * (setelah paket dan kelas diatur). Admin tetap bisa menambah siswa ke program tertutup.
+ */
+export async function createProgram(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requireRole("ADMIN");
+  const parsed = ProgramSchema.safeParse({ name: formData.get("name"), description: formData.get("description") ?? "" });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const { name, description } = parsed.data;
+  if (await db.program.findFirst({ where: { name: { equals: name, mode: "insensitive" } } }))
+    return { errors: { name: ["Program dengan nama ini sudah ada."] } };
+
+  const base = slugify(name);
+  let slug = base;
+  for (let n = 2; await db.program.findUnique({ where: { slug } }); n++) slug = `${base}-${n}`;
+  const last = await db.program.aggregate({ _max: { sortOrder: true } });
+  await db.program.create({
+    data: { name, description, slug, active: false, sortOrder: (last._max.sortOrder ?? 0) + 1 },
+  });
+  await logActivity(actor, "program.buat", `Menambah program ${name}`);
+  revalidatePath("/admin");
+  redirect(`/admin/program/${slug}?baru=1`);
+}
+
+/** Buka/tutup program di halaman pendaftaran siswa. */
+export async function toggleProgram(formData: FormData): Promise<void> {
+  const actor = await requireRole("ADMIN");
+  const program = await db.program.findUnique({ where: { id: String(formData.get("id") ?? "") } });
+  if (!program) return;
+  await db.program.update({ where: { id: program.id }, data: { active: !program.active } });
+  await logActivity(actor, "program.status", `${program.active ? "Menutup" : "Membuka"} pendaftaran program ${program.name}`);
+  revalidatePath("/");
+  revalidatePath("/daftar");
+  refresh(program.slug);
 }
