@@ -11,7 +11,7 @@ import { visibleActivity } from "@/lib/aktivitas";
 import { ONLINE_MINUTES, onlineUsers, workingNow } from "@/lib/dasbor-db";
 import { AppShell } from "@/components/app-shell";
 import { AktivitasList } from "@/components/aktivitas-list";
-import { Card } from "@/components/ui";
+import { Card, KPI_COLOR, toneCls } from "@/components/ui";
 import { ManualConsentForm, StaffForm, StaffRow } from "./forms";
 import { ResetLinkForm } from "@/app/sandi-forms";
 
@@ -87,21 +87,21 @@ export default async function AdminPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-extrabold">{isSuper ? "Panel Super Admin" : "Panel admin"}</h1>
         <nav className="flex flex-wrap gap-2 text-sm font-semibold">
-          <Link href="/admin/siswa" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
+          <Link href="/admin/siswa" className="rounded-xl border-2 bg-white px-3 py-2 border-rb-blue text-rb-blue hover:bg-brand-50">
             Daftar siswa
           </Link>
-          <Link href="/admin/peringkat" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
+          <Link href="/admin/peringkat" className="rounded-xl border-2 bg-white px-3 py-2 border-grape-600 text-grape-600 hover:bg-grape-50">
             Peringkat siswa
           </Link>
-          <Link href="/admin/aktivitas" className="rounded-xl border border-line bg-white px-3 py-2 hover:border-brand-600">
+          <Link href="/admin/aktivitas" className="rounded-xl border-2 bg-white px-3 py-2 border-rb-black text-rb-black hover:bg-surface">
             Riwayat aktivitas
           </Link>
         </nav>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {kpis.map((k) => (
-          <Card key={k.label} className="flex flex-col gap-1">
+        {kpis.map((k, i) => (
+          <Card key={k.label} className={`flex flex-col gap-1 border-l-[6px] ${KPI_COLOR[i % KPI_COLOR.length]}`}>
             <span className="text-xs font-semibold text-muted">{k.label}</span>
             <strong className="text-2xl">{k.value}</strong>
           </Card>
@@ -109,7 +109,7 @@ export default async function AdminPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="flex flex-col gap-3">
+        <Card tone="langsung" className="flex flex-col gap-3">
           <h2 className="font-bold">Sedang mengerjakan kuis / try out ({working.length})</h2>
           {working.length === 0 ? (
             <p className="text-sm text-muted">Tidak ada yang sedang mengerjakan.</p>
@@ -128,7 +128,7 @@ export default async function AdminPage() {
             </ul>
           )}
         </Card>
-        <Card className="flex flex-col gap-3">
+        <Card tone="langsung" className="flex flex-col gap-3">
           <h2 className="font-bold">Sedang online</h2>
           <p className="text-sm">
             <strong>{onlineStudents.length}</strong> siswa · <strong>{onlineStaff.length}</strong> staf
@@ -145,7 +145,7 @@ export default async function AdminPage() {
         </Card>
       </div>
 
-      <Card className="flex flex-col gap-3">
+      <Card tone="penting" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-bold">Menunggu persetujuan orang tua</h2>
           <span className="text-xs text-muted">Siswa di bawah 18 tahun · tanya lewat WhatsApp, lalu catat di sini</span>
@@ -184,7 +184,7 @@ export default async function AdminPage() {
         )}
       </Card>
 
-      <Card className="flex flex-col gap-3">
+      <Card tone="penting" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-bold">Paket hampir habis ({EXPIRING_DAYS} hari ke depan)</h2>
           <span className="text-xs text-muted">Hubungi untuk perpanjangan</span>
@@ -208,7 +208,7 @@ export default async function AdminPage() {
         )}
       </Card>
 
-      <div className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className={`flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white ${toneCls("daftar")}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
           <h2 className="font-bold">Program</h2>
           <span className="text-xs text-muted">Klik nama program untuk mengatur paket, harga, kelas, jadwal, dan silabus</span>
@@ -246,7 +246,7 @@ export default async function AdminPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="flex flex-col gap-3">
+        <Card tone="daftar" className="flex flex-col gap-3">
           <h2 className="font-bold">{isSuper ? "Akun admin & guru" : "Akun guru & admin"}</h2>
           <p className="text-xs text-muted">
             {isSuper
@@ -269,14 +269,14 @@ export default async function AdminPage() {
             ))}
           </ul>
         </Card>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">{isSuper ? "Tambah guru / admin" : "Tambah guru"}</h2>
           <StaffForm canCreateAdmin={creatableRoles(user.role).includes("ADMIN")} />
         </Card>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="flex flex-col gap-3">
+        <Card tone="riwayat" className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-bold">Aktivitas terakhir</h2>
             <Link href="/admin/aktivitas" className="text-sm font-semibold text-brand-600 underline">
@@ -285,7 +285,7 @@ export default async function AdminPage() {
           </div>
           <AktivitasList rows={activity} />
         </Card>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Atur ulang kata sandi (lupa sandi)</h2>
           <p className="text-xs text-muted">
             Untuk siswa, orang tua, atau guru yang lupa kata sandi. Sistem membuat tautan sekali pakai (24 jam) yang

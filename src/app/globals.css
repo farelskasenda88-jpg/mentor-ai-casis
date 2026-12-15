@@ -27,6 +27,9 @@
   --color-rb-yellow: #ffc20e;
   --color-rb-black: #111111;
   --color-rb-blue: #1b4fa0;
+  /* Ungu & hijau tambahan untuk warna pembeda bagian di panel admin/guru. */
+  --color-grape-600: #6b2fb3;
+  --color-grape-50: #f3ecfb;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 

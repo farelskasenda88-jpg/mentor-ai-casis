@@ -10,7 +10,7 @@ import { SUBJECTS, SUBJECT_LABEL, monthLabel } from "@/lib/jadwal";
 import { togglePackage } from "@/app/actions/otak";
 import { AppShell } from "@/components/app-shell";
 import { ProgramNav } from "@/components/program-nav";
-import { Card } from "@/components/ui";
+import { Card, toneCls } from "@/components/ui";
 import { ClassForm, EnrollmentForm, PackageForm, SyllabusImportForm } from "../../otak-forms";
 
 export const metadata: Metadata = { title: "Program" };
@@ -64,7 +64,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
       {/* ---------- Paket ---------- */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="flex flex-col gap-3 md:col-span-2">
+        <Card tone="daftar" className="flex flex-col gap-3 md:col-span-2">
           <h2 className="font-bold">Paket</h2>
           {program.packages.length === 0 ? (
             <p className="text-sm text-muted">Belum ada paket.</p>
@@ -103,7 +103,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
             C saja.
           </p>
         </Card>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Tambah paket</h2>
           <PackageForm programId={program.id} />
         </Card>
@@ -111,7 +111,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
       {/* ---------- Kelas ---------- */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="flex flex-col gap-3 md:col-span-2">
+        <Card tone="daftar" className="flex flex-col gap-3 md:col-span-2">
           <h2 className="font-bold">Kelas</h2>
           {program.classGroups.length === 0 ? (
             <p className="text-sm text-muted">Belum ada kelas.</p>
@@ -136,7 +136,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
             </ul>
           )}
         </Card>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Tambah kelas</h2>
           <ClassForm programId={program.id} />
         </Card>
@@ -144,7 +144,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
 
       {/* ---------- Silabus ---------- */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white md:col-span-2">
+        <div className={`flex flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-white md:col-span-2 ${toneCls("daftar")}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
             <h2 className="font-bold">Silabus · {totalSessions} pertemuan</h2>
             {totalSessions > 0 && (
@@ -184,7 +184,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
             </div>
           )}
         </div>
-        <Card className="flex flex-col gap-3">
+        <Card tone="isi" className="flex flex-col gap-3">
           <h2 className="font-bold">Impor silabus</h2>
           <p className="text-xs text-muted">
             Kolom: bulan, bidang, jenis, modul, materi, sub_materi, pertemuan, capaian, penekanan_a, penekanan_b. Cara
@@ -195,7 +195,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
       </div>
 
       {/* ---------- Siswa ---------- */}
-      <Card className="flex flex-col gap-3">
+      <Card tone="daftar" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-bold">Siswa terdaftar · {program.enrollments.length}</h2>
           <span className="text-xs text-muted">Tentukan paket, kelas, dan tingkat. Jadwal siswa langsung terhitung.</span>

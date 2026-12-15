@@ -53,3 +53,9 @@ export const POLRI_PADAT = { mode: "TATAP_MUKA" as DeliveryMode, months: 3, pric
 
 /** Harga perintis: 100 pendaftar pertama atau sampai 31 Jan 2027. Batas 100 orang dicek saat pembayaran (Versi 2). */
 export const PERINTIS = { label: "Harga perintis (100 pendaftar pertama)", until: new Date(Date.UTC(2027, 0, 31)) };
+
+/**
+ * Sisa kursi harga perintis yang tampil di landing page (angka pemasaran dari pemilik, 15 Des 2026).
+ * SEMENTARA ditulis di sini; nanti diatur admin dan berkurang otomatis setiap ada pendaftar yang membayar.
+ */
+export const PERINTIS_SISA_KURSI = 27;

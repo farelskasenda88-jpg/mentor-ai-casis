@@ -9,7 +9,7 @@ import { programSummary, type StudentSummary } from "@/lib/rekap-db";
 import { applyPlacement } from "@/app/actions/nilai";
 import { AppShell } from "@/components/app-shell";
 import { ProgramNav } from "@/components/program-nav";
-import { Card, Notice } from "@/components/ui";
+import { Card, Notice, toneCls } from "@/components/ui";
 import { PassScoreForm } from "../../../tangan-forms";
 
 export const metadata: Metadata = { title: "Rekap nilai" };
@@ -40,7 +40,7 @@ export default async function RekapNilaiPage({
       <ProgramNav slug={program.slug} name={program.name} active="nilai" isAdmin={isAdmin} />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="flex flex-col gap-2 md:col-span-2">
+        <Card tone="nilai" className="flex flex-col gap-2 md:col-span-2">
           <h2 className="font-bold">Penempatan Kelas A/B</h2>
           <p className="text-sm text-muted">
             Sistem <strong>mengusulkan</strong> tingkat dari rata-rata nilai try out penempatan bulan 1 (akademik,
@@ -80,7 +80,7 @@ export default async function RekapNilaiPage({
         </nav>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div className={`overflow-hidden rounded-2xl border border-line bg-white ${toneCls("nilai")}`}>
         <h2 className="px-4 pt-4 pb-2 font-bold">Siswa · {rows.length}</h2>
         {rows.length === 0 ? (
           <p className="px-4 pb-4 text-sm text-muted">Belum ada siswa.</p>

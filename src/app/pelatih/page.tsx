@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { formatDateId } from "@/lib/date";
 import { AppShell } from "@/components/app-shell";
-import { Card, Notice } from "@/components/ui";
+import { Card, KPI_COLOR, Notice } from "@/components/ui";
+import { PROGRAM_TAB_COLOR } from "@/components/program-nav";
 import { ONLINE_MINUTES, onlineUsers, programRanking, workingNow } from "@/lib/dasbor-db";
 import { formatScore } from "@/lib/penilaian";
 
@@ -43,7 +44,7 @@ export default async function PelatihPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-extrabold">Kelas saya</h1>
         {classes.length > 0 && (
-          <Link href="/admin/peringkat" className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold hover:border-brand-600">
+          <Link href="/admin/peringkat" className="rounded-xl border-2 border-grape-600 bg-white px-3 py-2 text-sm font-semibold text-grape-600 hover:bg-grape-50">
             Peringkat siswa
           </Link>
         )}
@@ -55,15 +56,15 @@ export default async function PelatihPage() {
           [`Siswa online (${ONLINE_MINUTES} mnt)`, online.length],
           ["Sedang mengerjakan", working.length],
           ["Kuis & try out aktif", assessmentCount],
-        ].map(([label, value]) => (
-          <Card key={label} className="flex flex-col gap-1">
+        ].map(([label, value], i) => (
+          <Card key={label} className={`flex flex-col gap-1 border-l-[6px] ${KPI_COLOR[i % KPI_COLOR.length]}`}>
             <span className="text-xs font-semibold text-muted">{label}</span>
             <strong className="text-2xl">{value}</strong>
           </Card>
         ))}
       </div>
       {working.length > 0 && (
-        <Card className="flex flex-col gap-2">
+        <Card tone="langsung" className="flex flex-col gap-2">
           <h2 className="font-bold">Sedang mengerjakan sekarang</h2>
           <ul className="flex flex-col divide-y divide-line text-sm">
             {working.map((w) => (
@@ -94,7 +95,7 @@ export default async function PelatihPage() {
           {classes.map((c) => {
             const base = `/admin/program/${c.program.slug}`;
             return (
-              <Card key={c.id} className="flex flex-col gap-3">
+              <Card key={c.id} tone="daftar" className="flex flex-col gap-3">
                 <div className="flex flex-col">
                   <strong className="text-lg">{c.name}</strong>
                   <span className="text-sm text-muted">
@@ -110,17 +111,20 @@ export default async function PelatihPage() {
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {[
-                    [`${base}/nilai?kelas=${c.id}`, "Rekap nilai & nilai jasmani"],
-                    [`${base}/materi`, "Bahan belajar"],
-                    [`${base}/soal`, "Bank soal"],
-                    [`${base}/kuis`, "Kuis & try out"],
-                  ].map(([href, label]) => (
+                  {(
+                    [
+                      [`${base}/nilai?kelas=${c.id}`, "Rekap nilai & nilai jasmani", "nilai"],
+                      [`${base}/materi`, "Bahan belajar", "materi"],
+                      [`${base}/soal`, "Bank soal", "soal"],
+                      [`${base}/kuis`, "Kuis & try out", "kuis"],
+                    ] as const
+                  ).map(([href, label, tab]) => (
                     <Link
                       key={href}
                       href={href}
-                      className="flex h-11 items-center rounded-xl border border-[#c9d2e3] bg-white px-3 text-sm font-semibold hover:border-brand-600"
+                      className={`flex h-11 items-center gap-2 rounded-xl border-2 px-3 text-sm font-bold ${PROGRAM_TAB_COLOR[tab].off}`}
                     >
+                      <span aria-hidden className={`size-2.5 rounded-full ${PROGRAM_TAB_COLOR[tab].dot}`} />
                       {label}
                     </Link>
                   ))}

@@ -92,9 +92,79 @@ export function Button({
   );
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Warna pembeda kotak (kartu) di panel admin dan guru, supaya bagian yang berbeda
+ * mudah dikenali dan diingat. Setiap warna punya arti yang sama di semua halaman:
+ * - isi      (kuning): formulir untuk mengisi / menambah / mengimpor data
+ * - daftar   (biru):   daftar data yang sudah ada (paket, kelas, soal, siswa)
+ * - penting  (merah):  perlu tindakan segera (persetujuan, paket hampir habis, essay)
+ * - langsung (hijau):  keadaan saat ini (sedang online, sedang mengerjakan)
+ * - nilai    (ungu):   nilai, peringkat, penempatan
+ * - riwayat  (hitam):  riwayat aktivitas & pengaturan akun
+ * Kartu mendapat garis warna tebal di atas, dan judulnya (h2) diberi kotak kecil berwarna sama.
+ */
+export const TONE = {
+  isi: {
+    card: "border-t-[6px] border-t-rb-yellow bg-[#fffbeb]!",
+    title: "[&_h2]:text-[#7a4f00] [&_h2]:before:bg-rb-yellow",
+    dot: "bg-rb-yellow",
+    text: "text-[#7a4f00]",
+  },
+  daftar: {
+    card: "border-t-[6px] border-t-rb-blue",
+    title: "[&_h2]:text-rb-blue [&_h2]:before:bg-rb-blue",
+    dot: "bg-rb-blue",
+    text: "text-rb-blue",
+  },
+  penting: {
+    card: "border-t-[6px] border-t-rb-red",
+    title: "[&_h2]:text-rb-red [&_h2]:before:bg-rb-red",
+    dot: "bg-rb-red",
+    text: "text-rb-red",
+  },
+  langsung: {
+    card: "border-t-[6px] border-t-ok-700",
+    title: "[&_h2]:text-ok-700 [&_h2]:before:bg-ok-700",
+    dot: "bg-ok-700",
+    text: "text-ok-700",
+  },
+  nilai: {
+    card: "border-t-[6px] border-t-grape-600",
+    title: "[&_h2]:text-grape-600 [&_h2]:before:bg-grape-600",
+    dot: "bg-grape-600",
+    text: "text-grape-600",
+  },
+  riwayat: {
+    card: "border-t-[6px] border-t-rb-black",
+    title: "[&_h2]:text-rb-black [&_h2]:before:bg-rb-black",
+    dot: "bg-rb-black",
+    text: "text-rb-black",
+  },
+} as const;
+
+export type Tone = keyof typeof TONE;
+
+const TITLE_MARK =
+  "[&_h2]:before:mr-2 [&_h2]:before:inline-block [&_h2]:before:size-3 [&_h2]:before:rounded-[3px] [&_h2]:before:align-[-1px] [&_h2]:before:content-['']";
+
+// Kotak angka ringkasan diberi warna berbeda-beda agar mudah dibedakan sekilas.
+export const KPI_COLOR = [
+  "border-l-rb-blue [&_strong]:text-rb-blue",
+  "border-l-rb-red [&_strong]:text-rb-red",
+  "border-l-ok-700 [&_strong]:text-ok-700",
+  "border-l-rb-yellow [&_strong]:text-[#7a4f00]",
+  "border-l-grape-600 [&_strong]:text-grape-600",
+  "border-l-rb-black [&_strong]:text-rb-black",
+];
+
+/** Kelas warna untuk kotak yang bukan <Card> (mis. tabel dengan judul). */
+export function toneCls(tone?: Tone) {
+  return tone ? `${TONE[tone].card} ${TONE[tone].title} ${TITLE_MARK}` : "";
+}
+
+export function Card({ children, className, tone }: { children: ReactNode; className?: string; tone?: Tone }) {
   return (
-    <div className={`rounded-2xl border border-line bg-white p-4 ${className ?? ""}`}>{children}</div>
+    <div className={`rounded-2xl border border-line bg-white p-4 ${toneCls(tone)} ${className ?? ""}`}>{children}</div>
   );
 }
 

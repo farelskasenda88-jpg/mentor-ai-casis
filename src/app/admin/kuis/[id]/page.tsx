@@ -132,7 +132,7 @@ export default async function KuisDetail({
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="flex flex-col gap-3 md:col-span-2">
+        <Card tone="nilai" className="flex flex-col gap-3 md:col-span-2">
           <h2 className="font-bold">Nilai siswa · {students.length}</h2>
           {students.length === 0 ? (
             <p className="text-sm text-muted">Belum ada yang mengerjakan.</p>
@@ -202,7 +202,7 @@ export default async function KuisDetail({
           )}
         </Card>
         <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-3">
+          <Card tone="isi" className="flex flex-col gap-3">
             <h2 className="font-bold">Pengaturan</h2>
             <AssessmentSettingsForm
               items={items.filter((i) => i.subject === a.subject)}
@@ -219,13 +219,13 @@ export default async function KuisDetail({
             />
           </Card>
           {kc && (
-            <Card className="flex flex-col gap-3">
+            <Card tone="isi" className="flex flex-col gap-3">
               <h2 className="font-bold">Soal kecermatan</h2>
               <KecermatanSettingsForm assessmentId={a.id} value={kc} locked={attempts.length > 0} />
             </Card>
           )}
           {!kc && (
-          <Card className="flex flex-col gap-3">
+          <Card tone="isi" className="flex flex-col gap-3">
             <h2 className="font-bold">Ambang batas &amp; kelulusan</h2>
             <ThresholdForm
               assessmentId={a.id}
@@ -234,7 +234,7 @@ export default async function KuisDetail({
             />
           </Card>
           )}
-          <Card className="flex flex-col gap-3">
+          <Card tone="nilai" className="flex flex-col gap-3">
             <h2 className="font-bold">Psikogram Polri</h2>
             <PsikoLevelForm
               assessmentId={a.id}
@@ -243,7 +243,7 @@ export default async function KuisDetail({
             />
           </Card>
           {!kc && (
-          <Card className="flex flex-col gap-3">
+          <Card tone="isi" className="flex flex-col gap-3">
             <h2 className="font-bold">Tambah soal acak</h2>
             <AddQuestionsForm assessmentId={a.id} categories={cats.map((c) => ({ category: c.category, count: c._count }))} />
           </Card>
@@ -254,7 +254,7 @@ export default async function KuisDetail({
       {kc && <SoalKecermatan id={a.id} kc={kc} />}
 
       {!kc && (
-      <Card className="flex flex-col gap-3">
+      <Card tone="daftar" className="flex flex-col gap-3">
         <h2 className="font-bold">Soal di {KIND_TEXT[a.kind].toLowerCase()} ini · {a.questions.length}</h2>
         <ol className="flex flex-col divide-y divide-line">
           {a.questions.map((aq, i) => (
@@ -284,7 +284,7 @@ export default async function KuisDetail({
 function SoalKecermatan({ id, kc }: { id: string; kc: KcConfig }) {
   const columns = kc.paket ?? [makeColumn(20261212, kc, 0)];
   return (
-    <Card className="flex flex-col gap-3">
+    <Card tone="daftar" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">
           {kc.paket ? `Soal kecermatan · ${kc.kolom} kolom · ${kcTotalItems(kc)} soal` : "Contoh soal (kolom 1)"}
