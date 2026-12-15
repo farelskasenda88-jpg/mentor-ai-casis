@@ -20,7 +20,8 @@ import {
 import { isReady, loadPrimarySchedule } from "@/lib/siswa-db";
 import { listStudentAssessments } from "@/lib/kuis-db";
 import { Logo, Notice } from "@/components/ui";
-import { Icon, SessionRow, SiswaShell } from "@/components/siswa-shell";
+import { Icon, SessionRow, SiswaShell, TABS, TAB_COLOR } from "@/components/siswa-shell";
+import { PengumumanCard } from "@/components/pengumuman";
 import { InstallApp } from "@/components/pwa";
 import { AdminWaButton } from "@/components/admin-wa";
 
@@ -121,6 +122,10 @@ export default async function BerandaSiswa() {
           </Link>
         </Notice>
       )}
+
+      <PengumumanCard items={[]} />
+
+      <MulaiDariSini />
 
       {matr && !matr.done && (
         <Link
@@ -256,5 +261,45 @@ function Chip({ children, gold = false }: { children: React.ReactNode; gold?: bo
     >
       {children}
     </span>
+  );
+}
+
+const LANGKAH = [
+  { id: "jadwal", text: "Lihat jadwal kelasmu hari ini" },
+  { id: "materi", text: "Pelajari materi yang sudah terbuka" },
+  { id: "nilai", text: "Kerjakan kuis & try out, lihat nilaimu" },
+  { id: "akun", text: "Cek paket dan masa aktifmu" },
+] as const;
+
+/** Petunjuk "mulai dari sini": 4 langkah berwarna, warnanya sama dengan menu bawah. */
+function MulaiDariSini() {
+  return (
+    <section aria-labelledby="judul-mulai" className="flex flex-col gap-2.5">
+      <h2 id="judul-mulai" className="text-base font-extrabold">
+        Mulai dari sini
+      </h2>
+      <div className="grid grid-cols-2 gap-2.5">
+        {LANGKAH.map((l, i) => {
+          const tab = TABS.find((t) => t.id === l.id)!;
+          const c = TAB_COLOR[l.id];
+          return (
+            <Link
+              key={l.id}
+              href={tab.href}
+              className={`flex flex-col gap-2 rounded-2xl px-3.5 py-3 transition active:scale-[0.98] ${c.box}`}
+            >
+              <span className="flex items-center justify-between">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-white/20">
+                  <Icon>{tab.icon}</Icon>
+                </span>
+                <span className="text-2xl leading-none font-extrabold opacity-60">{i + 1}</span>
+              </span>
+              <strong className="text-[15px] leading-tight">{tab.label}</strong>
+              <span className="text-xs leading-snug opacity-90">{l.text}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
   );
 }
