@@ -69,6 +69,7 @@ model User {
   // pelatih -> kelas yang dipegang
   coachedClasses ClassGroup[]    @relation("ClassCoaches")
   activities     ActivityLog[]
+  announcements  Announcement[]
   // siswa -> wali (bisa lebih dari satu wali)
   guardians      GuardianLink[]  @relation("StudentLinks")
   // wali -> anak
@@ -158,6 +159,7 @@ model Program {
   files         StoredFile[]
   classGroups   ClassGroup[]
   syllabusItems SyllabusItem[]
+  announcements Announcement[]
 }
 
 /**
@@ -240,9 +242,10 @@ model ClassGroup {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  slots       ClassSlot[]
-  enrollments Enrollment[]
-  coaches     User[]       @relation("ClassCoaches")
+  slots         ClassSlot[]
+  enrollments   Enrollment[]
+  coaches       User[]         @relation("ClassCoaches")
+  announcements Announcement[]
 
   @@unique([programId, name])
 }
@@ -528,4 +531,28 @@ model ActivityLog {
 
   @@index([createdAt])
   @@index([actorId])
+}
+
+// Pengumuman dari admin/guru yang tampil di beranda siswa.
+// Sasaran: programId & classGroupId kosong = semua siswa; programId saja = satu program;
+// classGroupId = satu kelas (guru hanya boleh ke kelas yang dipegangnya).
+model Announcement {
+  id           String      @id @default(cuid())
+  title        String
+  body         String
+  authorId     String?
+  author       User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName   String // nama saat menulis (tetap terbaca walau akun dihapus)
+  authorRole   Role
+  programId    String?
+  program      Program?    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  classGroupId String?
+  classGroup   ClassGroup? @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  // Tanggal terakhir pengumuman tampil (WITA). Kosong = tampil terus sampai dihapus.
+  showUntil    DateTime?   @db.Date
+  createdAt    DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([programId])
+  @@index([classGroupId])
 }
