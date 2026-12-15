@@ -42,7 +42,7 @@ export function ProgramNav({
         <span aria-hidden className={`h-7 w-2 rounded-full ${PROGRAM_TAB_COLOR[active].bar}`} />
         Program {name}
       </h1>
-      <nav aria-label="Menu program" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Menu program" className="flex flex-wrap gap-2">
         {TABS.filter((t) => isAdmin || !t.adminOnly).map((t) => {
           const on = t.id === active;
           const c = PROGRAM_TAB_COLOR[t.id];

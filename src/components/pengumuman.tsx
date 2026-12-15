@@ -1,9 +1,9 @@
-import { formatDateId } from "@/lib/date";
+import { formatDateTimeWita } from "@/lib/date";
 import { Icon } from "@/components/siswa-shell";
 
 // Kolom Pengumuman di beranda siswa.
-// Tahap ini baru tampilannya. Nanti diisi dari pengumuman yang ditulis admin
-// atau guru (untuk semua siswa, satu program, atau satu kelas).
+// Diisi dari pengumuman yang ditulis admin atau guru di halaman /pengumuman
+// (untuk semua siswa, satu program, atau satu kelas).
 
 export type PengumumanItem = {
   id: string;
@@ -45,7 +45,7 @@ export function PengumumanCard({ items }: { items: PengumumanItem[] }) {
                 <span className={`rounded-full px-2 py-0.5 font-bold ${FROM_STYLE[p.from]}`}>
                   {FROM_LABEL[p.from]}
                 </span>
-                {formatDateId(p.date)}
+                {formatDateTimeWita(p.date)} WITA
               </div>
               <strong className="text-sm leading-snug">{p.title}</strong>
               <p className="text-sm whitespace-pre-line text-ink">{p.body}</p>

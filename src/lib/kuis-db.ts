@@ -52,9 +52,10 @@ export function availability(
 ): Availability {
   if (!schedule.start || !schedule.lastDay) return { state: "tidak-ada", opensOn: null };
   if (!a.syllabusItemId) {
+    // Latihan bebas (tidak terikat materi) terbuka sejak siswa terdaftar dan jadwalnya lengkap, tanpa menunggu
+    // tanggal mulai kelas (keputusan pemilik 15 Des 2026: siswa bisa pemanasan, mis. tes kecermatan).
     if (today > schedule.lastDay) return { state: "berakhir", opensOn: schedule.start };
-    if (today < schedule.start) return { state: "terkunci", opensOn: schedule.start };
-    return { state: "terbuka", opensOn: schedule.start };
+    return { state: "terbuka", opensOn: today < schedule.start ? today : schedule.start };
   }
   const dates = itemOpenDates(schedule.sessions);
   if (!dates.has(a.syllabusItemId)) return { state: "tidak-ada", opensOn: null };
