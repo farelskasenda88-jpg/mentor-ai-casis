@@ -22,6 +22,7 @@ import { listStudentAssessments } from "@/lib/kuis-db";
 import { Logo, Notice } from "@/components/ui";
 import { Icon, SessionRow, SiswaShell, TABS, TAB_COLOR } from "@/components/siswa-shell";
 import { PengumumanCard } from "@/components/pengumuman";
+import { listForStudent } from "@/lib/pengumuman-db";
 import { InstallApp } from "@/components/pwa";
 import { AdminWaButton } from "@/components/admin-wa";
 
@@ -29,7 +30,7 @@ export const metadata: Metadata = { title: "Beranda" };
 
 export default async function BerandaSiswa() {
   const user = await requireRole("SISWA");
-  const s = await loadPrimarySchedule(user.id);
+  const [s, announcements] = await Promise.all([loadPrimarySchedule(user.id), listForStudent(user.id)]);
   const today = todayDate();
   const ready = isReady(s);
   const progress = ready ? studyProgress(s.start, s.lastDay, today) : null;
@@ -123,7 +124,15 @@ export default async function BerandaSiswa() {
         </Notice>
       )}
 
-      <PengumumanCard items={[]} />
+      <PengumumanCard
+        items={announcements.map((a) => ({
+          id: a.id,
+          title: a.title,
+          body: a.body,
+          from: a.authorRole === "PELATIH" ? "GURU" : "ADMIN",
+          date: a.createdAt,
+        }))}
+      />
 
       <MulaiDariSini />
 
