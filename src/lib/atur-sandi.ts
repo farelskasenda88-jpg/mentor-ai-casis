@@ -62,9 +62,12 @@ export function resetEmailUrl(email: string, name: string, url: string): string 
   return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-/** Nomor WhatsApp admin untuk halaman "Lupa kata sandi" (variabel ADMIN_WHATSAPP, opsional). */
+/** Nomor WhatsApp admin Rumah Binlat dari pemilik (15 Des 2026), dipakai bila ADMIN_WHATSAPP kosong. */
+export const DEFAULT_ADMIN_WHATSAPP = "0813 4188 9769";
+
+/** Nomor WhatsApp admin (variabel ADMIN_WHATSAPP; bila kosong memakai nomor bawaan di atas). */
 export function adminWhatsapp(): string | null {
-  const raw = process.env.ADMIN_WHATSAPP;
+  const raw = process.env.ADMIN_WHATSAPP || DEFAULT_ADMIN_WHATSAPP;
   return raw ? normalizePhone(raw) : null;
 }
 
